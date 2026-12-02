@@ -11,7 +11,7 @@ test('CURP: derives RFC without homoclave, sex, nationality, place and date of b
   const r = parseCurp(withCheckDigit('TOIL900415MDFRBC0'));
   assert.equal(r.ok, true);
   assert.deepEqual(r.value, {
-    curp: withCheckDigit('TOIL900415MDFRBC0'), rfc: 'TOIL900415', sexo: 'MUJER', nacionalidad: 'MEXICANA',
+    curp: withCheckDigit('TOIL900415MDFRBC0'), rfc: 'TOIL900415', sexo: 'MUJER', nacionalidad: 'MEXICANO',
     lugarNacimiento: 'CIUDAD DE MÉXICO', fechaNacimiento: '1990-04-15',
   });
 });
@@ -19,7 +19,7 @@ test('CURP: derives RFC without homoclave, sex, nationality, place and date of b
 test('CURP: century from the differentiator (digit → 19xx, letter → 20xx), lowercase accepted', () => {
   assert.equal(parseCurp(withCheckDigit('MECS010723MJCDSFA').toLowerCase()).value.fechaNacimiento, '2001-07-23');
   assert.equal(parseCurp(withCheckDigit('NARA851102HNLVZN0')).value.sexo, 'HOMBRE');
-  assert.equal(parseCurp(withCheckDigit('NARA851102HNEVZN0')).value.nacionalidad, 'EXTRANJERA');
+  assert.equal(parseCurp(withCheckDigit('NARA851102HNEVZN0')).value.nacionalidad, 'EXTRANJERO');
 });
 
 test('CURP: rejects bad format, wrong check digit, impossible date, unknown state', () => {

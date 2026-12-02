@@ -44,7 +44,7 @@ export function parseCurp(raw) {
       curp,
       rfc: curp.slice(0, 10),
       sexo: sex === 'H' ? 'HOMBRE' : sex === 'M' ? 'MUJER' : 'NO BINARIO',
-      nacionalidad: state === 'NE' ? 'EXTRANJERA' : 'MEXICANA',
+      nacionalidad: state === 'NE' ? 'EXTRANJERO' : 'MEXICANO',
       lugarNacimiento: STATES[state],
       fechaNacimiento: date.toISOString().slice(0, 10),
     },

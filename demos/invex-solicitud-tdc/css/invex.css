@@ -254,3 +254,12 @@
   .invx-presenter, .invx-presenter-pill { right: auto; left: 12px; }
   .invx-presenter { width: min(380px, calc(34vw - 24px)); min-width: 300px; }
 }
+/* CURP block: 4-column grid like the production form (RFC + homoclave share a half row) */
+.invx-curp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.invx-span-2 { grid-column: span 2; }
+.invx-curp-help { margin: 28px 0 0; }
+.invx-field input[readonly] { background: #b3b3b3; color: #5f6064; }
+@media (max-width: 640px) {
+  .invx-curp-grid { grid-template-columns: 1fr 1fr; }
+  .invx-curp-help { margin-top: 0; }
+}

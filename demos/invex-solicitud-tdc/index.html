@@ -104,22 +104,23 @@
               <div><strong>Datos de contacto verificados</strong>
                 <span id="s1-summary-text"></span></div>
             </div>
-            <div class="invx-grid">
-              <div class="invx-field"><label for="f-curp">CURP</label><input id="f-curp" name="curp" maxlength="18" autocomplete="off" spellcheck="false"><p class="invx-error"></p></div>
-              <p class="invx-help">Ingresa tu CURP e incrementa tu posibilidad de aprobación. La validamos aquí mismo, sin enviarla.</p>
+            <div class="invx-grid invx-curp-grid">
+              <div class="invx-field invx-span-2"><label for="f-curp">CURP</label><input id="f-curp" name="curp" maxlength="18" autocomplete="off" spellcheck="false"><p class="invx-error"></p></div>
+              <p class="invx-help invx-span-2 invx-curp-help">Ingresa tu CURP e incrementa tu posibilidad de aprobación.<br>
+                Puedes consultarlo en tu INE o en la siguiente liga. <a class="invx-link" href="https://www.gob.mx/curp/" target="_blank" rel="noopener noreferrer">CURP | Trámites | gob.mx (www.gob.mx)</a></p>
             </div>
             <h3 class="invx-subheading">Verifica tus datos y llena los campos faltantes</h3>
-            <div class="invx-grid">
+            <div class="invx-grid invx-curp-grid">
               <div class="invx-field"><label for="f-rfc">RFC (sin homoclave)</label><input id="f-rfc" name="rfc" readonly tabindex="-1"></div>
               <div class="invx-field"><label for="f-homoclave">Homoclave (opcional)</label><input id="f-homoclave" name="homoclave" maxlength="3" autocomplete="off"></div>
-              <div class="invx-field"><label for="f-sexo">Sexo</label><input id="f-sexo" name="sexo" readonly tabindex="-1"></div>
-              <div class="invx-field"><label for="f-nacionalidad">Nacionalidad</label><input id="f-nacionalidad" name="nacionalidad" readonly tabindex="-1"></div>
-              <div class="invx-field"><label for="f-lugar">Lugar de nacimiento</label><input id="f-lugar" name="lugar" readonly tabindex="-1"></div>
-              <div class="invx-field"><label for="f-civil">*Estado civil</label>
-                <select id="f-civil" name="estadoCivil"><option value="">Selecciona…</option><option>Soltero(a)</option><option>Casado(a)</option><option>Unión libre</option><option>Divorciado(a)</option><option>Viudo(a)</option></select><p class="invx-error"></p></div>
-              <div class="invx-field"><label for="f-casa">Teléfono de casa (opcional)</label><input id="f-casa" name="telCasa" type="tel" inputmode="tel"></div>
-              <div class="invx-field"><label for="f-ocupacion">*Ocupación</label>
-                <select id="f-ocupacion" name="ocupacion"><option value="">Selecciona…</option><option>Empleado(a)</option><option>Empresario(a)</option><option>Profesionista independiente</option><option>Jubilado(a)</option><option>Estudiante</option><option>Hogar</option></select><p class="invx-error"></p></div>
+              <div class="invx-field invx-span-2"><label for="f-sexo">Sexo</label><input id="f-sexo" name="sexo" readonly tabindex="-1"></div>
+              <div class="invx-field invx-span-2"><label for="f-nacionalidad">Nacionalidad</label><input id="f-nacionalidad" name="nacionalidad" readonly tabindex="-1"></div>
+              <div class="invx-field invx-span-2"><label for="f-lugar">Lugar de nacimiento</label><input id="f-lugar" name="lugar" readonly tabindex="-1"></div>
+              <div class="invx-field invx-span-2"><label for="f-civil">*Estado civil</label>
+                <select id="f-civil" name="estadoCivil"><option value="">Selecciona…</option><option>Soltero</option><option>Casado</option><option>Unión libre</option><option>Divorciado</option><option>Viudo</option></select><p class="invx-error"></p></div>
+              <div class="invx-field invx-span-2"><label for="f-casa">Teléfono de casa (opcional)</label><input id="f-casa" name="telCasa" type="tel" inputmode="tel"></div>
+              <div class="invx-field invx-span-2"><label for="f-ocupacion">*Ocupación</label>
+                <select id="f-ocupacion" name="ocupacion"><option value="">Selecciona…</option><option>Empleado</option><option>Empresario</option><option>Profesionista independiente</option><option>Jubilado</option><option>Estudiante</option><option>Hogar</option></select><p class="invx-error"></p></div>
             </div>
           </fieldset>
           <div class="invx-actions"><button type="submit" class="invx-btn-primary" id="btn-s1">Siguiente</button></div>
