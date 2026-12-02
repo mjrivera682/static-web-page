@@ -15,7 +15,8 @@
   "defaultCountry": "MX",
   "events": {
     "step": "invex_step_completed",
-    "abandoned": "invex_application_abandoned"
+    "abandoned": "invex_application_abandoned",
+    "otp": "invex_otp_requested"
   },
   "abandon": { "inactivitySeconds": 90, "onPageExit": true },
   "otp": { "maxResends": 4 },

@@ -196,7 +196,7 @@ async function main() {
   }
   const goToStep = (n) => {
     show(`screen-step${n}`, n);
-    if (n === 1 && flow.identified) revealCurp();
+    if (n === 1 && flow.lastStep >= 1) revealCurp();
     if (n === 3) requestAnimationFrame(() => pad.fit());
   };
 
@@ -370,12 +370,12 @@ async function main() {
 
   f1.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!flow.identified && flow.lastStep < 1) {
+    if (flow.lastStep < 1) {
       const p = validatePersonal();
       if (!p) return;
       pending1 = p;
       saveForm('step1a', { nombres: f1.nombres.value, paterno: f1.paterno.value, materno: f1.materno.value, phoneCountry: f1.phoneCountry.value, phone: f1.phone.value, email: f1.email.value });
-      openOtp(p);
+      await startOtp(p, e.submitter);
       return;
     }
     // Part B (CURP block): local only, never sent.
@@ -409,25 +409,62 @@ async function main() {
       if (digits.length) { e.preventDefault(); digits.split('').forEach((d, k) => { otpInputs[k].value = d; }); $('#btn-otp-validate').disabled = otpValue().length !== 6; }
     });
   });
-  function sendOtp() {
+  let otpEmail = null; // email the current OTP codes were sent to
+  /** Generates a code and, unless visual, reports it so the OTP journey emails it. */
+  async function sendOtp() {
     const code = otp.send();
+    if (!code) return false;
     panel.setOtp(otp.code, otp.sends, config.otp.maxResends);
     $('#btn-otp-resend').disabled = otp.remaining === 0;
     $('#otp-help').textContent = otp.remaining
-      ? `Comprueba tu número, por tu seguridad podrás recibir hasta ${config.otp.maxResends} veces el código (quedan ${otp.remaining}).`
+      ? `Revisa tu bandeja de entrada (y spam). Por tu seguridad podrás recibir hasta ${config.otp.maxResends} veces el código (quedan ${otp.remaining}).`
       : 'Ya no puedes solicitar más códigos.';
-    if (code) diag.info('OTP simulado enviado (sin SMS)', { status: `envío ${otp.sends}/${config.otp.maxResends}` });
+    if (visual) { diag.info('Modo visual: OTP sin envío (solo en el panel)'); return true; }
+    await flow.requestOtp(code);
+    return true;
   }
   function openOtp(p) {
-    $('#otp-number').textContent = p.phoneNational;
+    $('#otp-number').textContent = p.email;
     otpInputs.forEach((i) => { i.value = ''; });
     $('#otp-error').textContent = '';
     $('#btn-otp-validate').disabled = true;
     $('#otp-modal').hidden = false;
-    if (otp.sends === 0) sendOtp();
     otpInputs[0].focus();
   }
-  $('#btn-otp-resend').addEventListener('click', sendOtp);
+  /** "Siguiente" with valid contact data: identify + profile, email the OTP, open the modal. */
+  async function startOtp(p, button) {
+    if (button) button.disabled = true;
+    try {
+      if (!visual) {
+        status('Enviando tu código de verificación…');
+        await flow.identifyContact(p);
+        saveSession();
+      }
+      if (otp.sends === 0 || otpEmail !== p.email) {
+        if (otp.sends > 0 && otp.remaining === 0) { status('Ya no puedes solicitar más códigos.', 'error'); return; }
+        await sendOtp();
+        otpEmail = p.email;
+      }
+      status('');
+      openOtp(p);
+    } catch (err) {
+      status(`No pudimos enviarte el código. Inténtalo de nuevo. ${presenterOn ? `[${err.step} · ${err.code}]` : ''}`, 'error');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+  $('#btn-otp-resend').addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try {
+      await sendOtp();
+      $('#otp-error').textContent = '';
+    } catch (err) {
+      $('#otp-error').textContent = `No pudimos reenviar el código.${presenterOn ? ` [${err.step} · ${err.code}]` : ''}`;
+    } finally {
+      b.disabled = otp.remaining === 0;
+    }
+  });
   $('#btn-otp-validate').addEventListener('click', async () => {
     if (!otp.verify(otpValue())) { $('#otp-error').textContent = 'El código no es correcto.'; return; }
     $('#otp-modal').hidden = true;
@@ -444,7 +481,7 @@ async function main() {
         diag.info('Modo visual: paso 1 sin envío');
       } else {
         status('Guardando tu información…');
-        await flow.completeStep1(pending1);
+        await flow.completeStep1();
       }
       saveSession();
       status('');

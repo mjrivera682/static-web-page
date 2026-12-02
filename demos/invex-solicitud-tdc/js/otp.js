@@ -1,4 +1,5 @@
-// Simulated OTP: a 6-digit code shown in the presenter panel. No SMS is sent.
+// Demo OTP: a 6-digit code generated in the page. In live mode it is sent to the customer's email by an
+// indigitall journey (event invex_otp_requested); the presenter panel also shows it. No SMS is sent.
 
 export function createOtp({ maxResends = 4, random = () => globalThis.crypto.getRandomValues(new Uint32Array(1))[0] } = {}) {
   let code = null;

@@ -3,23 +3,29 @@
 // success without confirmation) but multi-step: runLeadFlow is single-submit and its
 // 120 s cooldown would block the per-step updates.
 //
-// The state of the application lives in the CDP (existing contact fields, see CDP_FIELDS);
-// events only mark the moment and carry what the profile cannot hold (resume_url).
+// The state of the application lives in the CDP (existing contact fields, console types:
+// paso_* String, Folio Number). Events mark the moments that start the three journeys:
 //
-// Types follow the console as it is (paso_* are String, Folio is Number); no field is created.
+//   Contact data ("Siguiente"): [unlink if another email] → link(email, PUSH) → setFields(profile, paso 1)
+//   OTP sent / resent:          invex_otp_requested            → journey 3 (email with the code)
+//   OTP validated (step 1):     setFields(paso 2) → invex_step_completed
+//   Steps 2-3:                  setFields(state)  → invex_step_completed
+//   Step 4:                     setFields(state + Folio) → invex_step_completed step 4 → journey 1 (finished)
+//   Abandon (auto or panel):    invex_application_abandoned   → journey 2 (recovery)
 //
-//   Step 1 (after OTP): [unlink if another email] → link(email, PUSH) → setFields(profile + state) → invex_step_completed
-//   Steps 2-3:          setFields(state) → invex_step_completed
-//   Step 4:             setFields(state + Folio) → invex_step_completed (step 4 = application completed)
-//   Abandon (panel):    invex_application_abandoned (paso_actual_invex already holds the pending step)
-//
-// Never sent: CURP, RFC, signature, address, OTP. Only the fields built below.
+// Never sent: CURP, RFC, signature, address. The OTP travels only in invex_otp_requested
+// (it is a demo code; in production the code is delivered by the bank's own API).
 
 import { FlowError } from '../../../shared/js/lead-flow.js';
 import { generateSubmissionId } from '../../../shared/js/guard.js';
 import { STEP_NAMES, encodeResumeToken, buildResumeUrl, safeFirstName } from './resume-token.js';
 
 export { STEP_NAMES };
+
+/** Readable step names sent in events (what the customer sees in the stepper; templates and voice use them as is). */
+export const STEP_LABELS = Object.freeze({
+  1: 'Información personal', 2: 'Domicilio', 3: 'Validación crediticia', 4: 'Confirmación',
+});
 
 /** Values of estatus_solicitud_invex, as described in the console: en proceso, aceptada, rechazada. */
 export const STATUS = Object.freeze({ inProgress: 'en proceso', accepted: 'aceptada', rejected: 'rechazada' });
@@ -50,16 +56,17 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
   }));
 
   /** Event payloads: lean, per event (schemas in docs/invex-demo/EVENTS_CONTRACT.md). */
-  function eventData(eventCode, step) {
+  function eventData(eventCode, step, extra = {}) {
+    if (eventCode === config.events.otp) return { application_id: sessionId, otp_code: extra.otpCode };
     const base = {
       application_id: sessionId,
       product_code: config.productCode,
       product_name: config.product,
       step,
-      step_name: STEP_NAMES[step] ?? null,
+      step_name: STEP_LABELS[step] ?? null,
     };
     if (eventCode === config.events.abandoned) {
-      return { ...base, next_step_name: STEP_NAMES[step + 1] ?? null, resume_url: resumeUrl(step + 1) };
+      return { ...base, next_step_name: STEP_LABELS[step + 1] ?? null, resume_url: resumeUrl(step + 1) };
     }
     return base;
   }
@@ -72,17 +79,19 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     }
   }
 
-  async function send(eventCode, step) {
-    const key = `${eventCode}:${step}`;
+  async function send(eventCode, step, extra = {}) {
+    const key = `${eventCode}:${step}:${extra.otpCode ?? ''}`;
     if (!pendingIds.has(key)) pendingIds.set(key, generateSubmissionId());
     const eventId = pendingIds.get(key);
     const eventAt = now().toISOString();
-    const data = eventData(eventCode, step);
+    const data = eventData(eventCode, step, extra);
     await run(`event ${eventCode}`, { eventCode, data, eventId, eventAt },
       () => client.sendEvent(eventCode, eventId, eventAt, data));
     pendingIds.delete(key);
     // Readable summary for the presenter (no personal data: codes and step names only).
-    diag.info(`${eventCode} · step ${step} (${STEP_NAMES[step]}) → next ${STEP_NAMES[step + 1] ?? '—'}`);
+    diag.info(eventCode === config.events.otp
+      ? `${eventCode} · código enviado por email (journey OTP)`
+      : `${eventCode} · step ${step} (${STEP_NAMES[step]}) → next ${STEP_NAMES[step + 1] ?? '—'}`);
     diag.set({ lastConfirmation: simulated ? 'SIMULATED (dry-run)' : 'ACCEPTED_BY_API', event: `${eventCode} · step ${step}` });
     return { eventCode, eventId, data };
   }
@@ -113,8 +122,8 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
       if (Number.isInteger(s)) lastStep = s;
     },
 
-    /** Step 1, right after the OTP: identify, write the CDP profile, report the step. */
-    async completeStep1(p) {
+    /** Contact data entered ("Siguiente" in step 1): identify and write the CDP profile, before the OTP. */
+    async identifyContact(p) {
       if (client.pushEnabled && !client.deviceId) {
         throw new FlowError('device', Object.assign(new Error('Device not registered'), { code: 'DEVICE_NOT_REGISTERED' }));
       }
@@ -133,7 +142,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
       identified = true;
       identityStore?.remember(fingerprint);
 
-      const fields = {
+      await writeState({
         name: person.name,
         email: person.email,
         Phone: Number(person.phoneDigits),
@@ -145,10 +154,21 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
         celular_invex: person.phoneE164,
         producto_interes_invex: config.product,
         pasos_totales_invex: '4',
-        paso_actual_invex: '2',
+        paso_actual_invex: '1',
         estatus_solicitud_invex: STATUS.inProgress,
-      };
-      await writeState(fields);
+      });
+    },
+
+    /** OTP generated (first send or resend): the OTP journey emails it to email_invex. */
+    async requestOtp(otpCode) {
+      await ensureIdentity();
+      return send(config.events.otp, 1, { otpCode });
+    },
+
+    /** OTP validated: step 1 completed. */
+    async completeStep1() {
+      await ensureIdentity();
+      await writeState({ paso_actual_invex: '2', estatus_solicitud_invex: STATUS.inProgress });
       const r = await send(config.events.step, 1);
       lastStep = 1;
       return r;

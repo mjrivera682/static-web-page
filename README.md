@@ -224,12 +224,10 @@ configuración (`invex.config.json`, validada por `js/invex-config.js`, no por `
 
 - URL: `…/demos/invex-solicitud-tdc/` · panel del presentador: `?presenter=1` o `Ctrl+Shift+P` · ensayo:
   `?mode=dry-run&presenter=1`.
-- Eventos: `invex_step_completed` (pasos 1–4; el 4 es la solicitud completada) e
-  `invex_application_abandoned` (la página lo envía sola tras 90 s sin actividad o al cerrarla/salir; también
-  desde el panel), con solicitud, producto
-  (`product_code`) y paso. El estado de la solicitud se escribe antes de cada evento en campos CDP que ya existen, con
-  sus tipos actuales (`paso_actual_invex`, `estatus_solicitud_invex`, `Folio`, `*_invex`), y
-  `Origen = demo_invex_solicitud_tdc`.
+- Tres journeys: OTP por email (`invex_otp_requested`), cliente que abandona (`invex_application_abandoned`, que la
+  página envía sola tras 90 s sin actividad o al salir; también desde el panel) y cliente que finaliza
+  (`invex_step_completed` con `step = 4`). El estado de la solicitud se escribe antes de cada evento en campos CDP que
+  ya existen, con sus tipos actuales (`paso_actual_invex`, `estatus_solicitud_invex`, `Folio`, `*_invex`).
 - Retoma por paso sin backend: `?r=<token>` (sesión, paso pendiente y primer nombre; sin email ni teléfono).
 - CURP, RFC, domicilio, firma y OTP no salen del navegador. El OTP y el buró son simulados.
 - Documentación: `docs/invex-demo/EVENTS_CONTRACT.md` (contrato real), `JOURNEY_SPEC.md` (consola) y
