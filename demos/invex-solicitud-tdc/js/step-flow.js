@@ -10,7 +10,7 @@
 //
 //   Step 1 (after OTP): [unlink if another email] → link(email, PUSH) → setFields(profile + state) → invex_step_completed
 //   Steps 2-3:          setFields(state) → invex_step_completed
-//   Step 4:             setFields(state + Folio) → invex_application_completed
+//   Step 4:             setFields(state + Folio) → invex_step_completed (step 4 = application completed)
 //   Abandon (panel):    invex_application_abandoned (paso_actual_invex already holds the pending step)
 //
 // Never sent: CURP, RFC, signature, address, OTP. Only the fields built below.
@@ -50,7 +50,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
   }));
 
   /** Event payloads: lean, per event (schemas in docs/invex-demo/EVENTS_CONTRACT.md). */
-  function eventData(eventCode, step, extra = {}) {
+  function eventData(eventCode, step) {
     const base = {
       application_id: sessionId,
       product_code: config.productCode,
@@ -61,7 +61,6 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     if (eventCode === config.events.abandoned) {
       return { ...base, next_step_name: STEP_NAMES[step + 1] ?? null, resume_url: resumeUrl(step + 1) };
     }
-    if (eventCode === config.events.completed) return { ...base, folio: folioLabel(extra.folio), result: 'preaprobada' };
     return base;
   }
 
@@ -73,12 +72,12 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     }
   }
 
-  async function send(eventCode, step, extra) {
+  async function send(eventCode, step) {
     const key = `${eventCode}:${step}`;
     if (!pendingIds.has(key)) pendingIds.set(key, generateSubmissionId());
     const eventId = pendingIds.get(key);
     const eventAt = now().toISOString();
-    const data = eventData(eventCode, step, extra);
+    const data = eventData(eventCode, step);
     await run(`event ${eventCode}`, { eventCode, data, eventId, eventAt },
       () => client.sendEvent(eventCode, eventId, eventAt, data));
     pendingIds.delete(key);
@@ -169,7 +168,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     async complete({ folio = makeFolio() } = {}) {
       await ensureIdentity();
       await writeState({ paso_actual_invex: '4', estatus_solicitud_invex: STATUS.accepted, Folio: folio });
-      const r = await send(config.events.completed, 4, { folio });
+      const r = await send(config.events.step, 4);
       lastStep = 4;
       return { ...r, folio };
     },

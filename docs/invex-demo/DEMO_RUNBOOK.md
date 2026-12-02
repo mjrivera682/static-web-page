@@ -25,7 +25,7 @@ Presentador: añadir `?presenter=1` (o `Ctrl+Shift+P`). Ensayo sin envíos: `?mo
 | 5 | Presentador | Explica: «ya está en la CDP; ahora se va» → **«Simular abandono ahora»** | Panel: «Abandono enviado: paso 1 → retomar en domicilio» |
 | 6 | — | Esperar las etapas del journey | Email (≈1 min) → WhatsApp → llamada de voz IA («te quedaste en domicilio») → push |
 | 7 | Directora | Abre «Continuar mi solicitud» del WhatsApp en su celular | «Hola {nombre}, retomemos donde te quedaste», paso 1 en ✓, pide opt-in y confirmar correo, aterriza en **Domicilio** |
-| 8 | Directora | Termina los pasos 2 y 3 (CP del catálogo, p. ej. 06700) y firma | «Preaprobada» → folio `INVX-DEMO-…` → `invex_application_completed` (sale del journey) |
+| 8 | Directora | Termina los pasos 2 y 3 (CP del catálogo, p. ej. 06700) y firma | «Preaprobada» → folio `INVX-DEMO-…` → `invex_step_completed` paso 4 (sale del journey) |
 
 Punto de conversación: el consentimiento de contacto se pidió en el **paso 1** (en el formulario real está en el
 paso 3) porque sin él no hay base legal para contactar a quien abandona.
@@ -38,7 +38,7 @@ del equipo y mostrar el email en la pantalla del presentador; WhatsApp y voz no 
 **iPhone / Safari**: Web Push solo funciona si el sitio está instalado como app (PWA), así que el opt-in y `link()`
 fallan en el celular. La página ofrece «Continuar en modo visual»: la directora termina el recorrido sin envíos y el
 presentador pulsa **«Marcar como completada»** en su panel (en el escritorio donde ella hizo el paso 1) para enviar
-`invex_application_completed` y cerrar el journey.
+`invex_step_completed` con paso 4 y cerrar el journey.
 
 **Notificaciones bloqueadas en el navegador**: la pantalla de inicio muestra cómo restablecerlas; o seguir en modo
 visual y lanzar el abandono desde otra sesión ya identificada.

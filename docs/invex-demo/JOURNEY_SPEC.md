@@ -9,7 +9,7 @@ Lo que hay que configurar en indigitall para la demo. El repositorio no crea jou
   quiere, `Origen = demo_invex_solicitud_tdc` en el perfil.
 - **Reentrada:** permitir reentrada por cliente (en la demo se repite) con un límite de frecuencia razonable; para
   ensayos, sin límite o 1 por 5 minutos.
-- **Salida:** si llega `invex_application_completed` para el mismo cliente, salir del journey (condición de salida o
+- **Salida:** si llega `invex_step_completed` con `step = 4` para el mismo cliente, salir del journey (condición de salida o
   rama "¿completó?" antes de cada canal).
 
 Variables:
@@ -18,7 +18,7 @@ Variables:
 - **Del evento:** `application_id`, `product_code`, `product_name`, `step`, `step_name`, `next_step_name`, `resume_url`.
 
 Antes de cada canal, la rama "¿completó?" puede mirar en el perfil si `Folio` tiene valor (además de la condición de
-salida por `invex_application_completed`).
+salida por `invex_step_completed` con `step = 4`).
 
 ## 2. Flujo
 
@@ -26,7 +26,7 @@ salida por `invex_application_completed`).
 invex_application_abandoned (product_code = TDC_HILTON_HONORS)
   → Email
   → Espera
-  → ¿invex_application_completed? sí → fin
+  → ¿invex_step_completed con step = 4? sí → fin
   → WhatsApp (plantilla con botones)
   → Espera
   → ¿completó? sí → fin

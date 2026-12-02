@@ -15,8 +15,7 @@
   "defaultCountry": "MX",
   "events": {
     "step": "invex_step_completed",
-    "abandoned": "invex_application_abandoned",
-    "completed": "invex_application_completed"
+    "abandoned": "invex_application_abandoned"
   },
   "otp": { "maxResends": 4 },
   "flow": { "operationTimeoutMs": 10000 }

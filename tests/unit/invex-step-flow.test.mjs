@@ -92,7 +92,7 @@ test('steps 2, 3 and completion: CDP state first, then one lean event each', asy
     ['invex_step_completed', { application_id: SID, ...PRODUCT, step: 1, step_name: 'informacion_personal' }],
     ['invex_step_completed', { application_id: SID, ...PRODUCT, step: 2, step_name: 'domicilio' }],
     ['invex_step_completed', { application_id: SID, ...PRODUCT, step: 3, step_name: 'validacion_crediticia' }],
-    ['invex_application_completed', { application_id: SID, ...PRODUCT, step: 4, step_name: 'confirmacion', folio: 'INVX-DEMO-123456', result: 'preaprobada' }],
+    ['invex_step_completed', { application_id: SID, ...PRODUCT, step: 4, step_name: 'confirmacion' }],
   ]);
 });
 

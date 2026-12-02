@@ -3,7 +3,7 @@
 //
 // Start (user gesture) → permission → indigitall.init → Device ID → step 1 → OTP →
 // identify + CDP + invex_step_completed(1) → CURP block → step 2 → event → step 3 → event
-// → simulated pre-approval → step 4 → invex_application_completed.
+// → simulated pre-approval → step 4 → invex_step_completed (step 4).
 // No permission / unsupported browser / iPhone without PWA → visual mode (no SDK calls).
 
 import { createIndigitallClient, loadScript } from '../../../shared/js/indigitall-client.js';
@@ -592,7 +592,7 @@ async function main() {
     try {
       await flow.complete();
       saveSession();
-      panel.setStatus('invex_application_completed enviado.');
+      panel.setStatus('Solicitud completada: invex_step_completed (paso 4) enviado.');
     } catch (err) {
       panel.setStatus(`No se envió la finalización: ${err.code}.`);
     }

@@ -13,7 +13,7 @@ En cada paso se escribe primero el CDP y después se envía el evento, así el j
 | Paso 1, al validar el OTP | `unlink(PUSH)` solo si en este navegador se vinculó antes **otro** email → `link(email, Channel.PUSH)` → `assignOrUpdateValueToCustomerFields(perfil + estado)` → `invex_step_completed` |
 | Paso 2 | `assignOrUpdateValueToCustomerFields(estado)` → `invex_step_completed` |
 | Paso 3 | `assignOrUpdateValueToCustomerFields(estado)` → `invex_step_completed` |
-| Paso 4 | `assignOrUpdateValueToCustomerFields(estado + Folio)` → `invex_application_completed` |
+| Paso 4 | `assignOrUpdateValueToCustomerFields(estado + Folio)` → `invex_step_completed` con `step: 4` (solicitud completada) |
 | Panel: «Simular abandono ahora» | `invex_application_abandoned` (el perfil ya tiene `paso_actual_invex` = paso pendiente) |
 | Panel: «Marcar como completada» | igual que el paso 4 (caso iPhone) |
 
@@ -52,26 +52,24 @@ En cada paso se escribe primero el CDP y después se envía el evento, así el j
 
 ## 3. Eventos (esquemas para «Event types» en la consola)
 
-Mismos 5 campos en los tres eventos (qué solicitud, qué producto, en qué paso) y solo lo propio de cada uno.
-Retención sugerida: 30 días. Todos se envían siempre: se pueden marcar como *Required*.
+Dos eventos. La solicitud completada es `invex_step_completed` con `step = 4` (no hay evento aparte); el folio va al
+perfil (`Folio`). Retención sugerida: 30 días. Todos los campos se envían siempre: se pueden marcar como *Required*.
 
-| Field | Type | `invex_step_completed` | `invex_application_abandoned` | `invex_application_completed` |
-|---|---|---|---|---|
-| `application_id` | Text | ✓ | ✓ | ✓ |
-| `product_code` | Text | ✓ | ✓ | ✓ |
-| `product_name` | Text | ✓ | ✓ | ✓ |
-| `step` | Number | ✓ | ✓ | ✓ |
-| `step_name` | Text | ✓ | ✓ | ✓ |
-| `next_step_name` | Text | | ✓ | |
-| `resume_url` | Text | | ✓ | |
-| `folio` | Text | | | ✓ |
-| `result` | Text | | | ✓ |
+| Field | Type | `invex_step_completed` | `invex_application_abandoned` |
+|---|---|---|---|
+| `application_id` | Text | ✓ | ✓ |
+| `product_code` | Text | ✓ | ✓ |
+| `product_name` | Text | ✓ | ✓ |
+| `step` | Number | ✓ | ✓ |
+| `step_name` | Text | ✓ | ✓ |
+| `next_step_name` | Text | | ✓ |
+| `resume_url` | Text | | ✓ |
 
 - `application_id`: identificador de la solicitud (UUID; el mismo en toda la solicitud y dentro del token de retoma).
 - `product_code`: `TDC_HILTON_HONORS` (`productCode` en `invex.config.json`); distingue esta tarjeta de otros
   productos en filtros y journeys. `product_name`: nombre comercial completo.
 
-Ejemplo `invex_step_completed` (paso 1):
+Ejemplo `invex_step_completed` (paso 1; el paso 4 es igual con `"step":4,"step_name":"confirmacion"`):
 
 ```json
 {"application_id":"6f1c2a9e-4b7d-4c1e-9a3f-2d5b8e7c1a04","product_code":"TDC_HILTON_HONORS","product_name":"Tarjeta de Crédito HILTON HONORS INVEX","step":1,"step_name":"informacion_personal"}
@@ -91,18 +89,12 @@ Ejemplo `invex_application_abandoned` (tras el paso 1; dispara el journey):
 }
 ```
 
-Ejemplo `invex_application_completed` (salida del journey):
-
-```json
-{"application_id":"6f1c2a9e-4b7d-4c1e-9a3f-2d5b8e7c1a04","product_code":"TDC_HILTON_HONORS","product_name":"Tarjeta de Crédito HILTON HONORS INVEX","step":4,"step_name":"confirmacion","folio":"INVX-DEMO-482913","result":"preaprobada"}
-```
-
 | `step` | `step_name` | `next_step_name` (abandono) | Retoma (`p` del token) |
 |---|---|---|---|
 | 1 | `informacion_personal` | `domicilio` | 2 |
 | 2 | `domicilio` | `validacion_crediticia` | 3 |
 | 3 | `validacion_crediticia` | `confirmacion` | 4 |
-| 4 | `confirmacion` | — | — |
+| 4 (solicitud completada) | `confirmacion` | — | — |
 
 `step` es siempre el **último paso completado**. Nombre, teléfono y correo no viajan en los eventos: el journey los
 toma del perfil (`nombre_invex`, `celular_invex`, `email_invex`).
