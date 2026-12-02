@@ -1,9 +1,9 @@
 # INVEX · Customer Journeys (configuración en consola, EU1)
 
-Tres journeys. El repositorio no crea journeys, plantillas ni agentes: esto es lo que hay que configurar.
-Datos de cada evento y del perfil: `EVENTS_CONTRACT.md`.
+Tres journeys, un evento cada uno. Los pasos intermedios solo actualizan el CDP. El repositorio no crea journeys,
+plantillas ni agentes: esto es lo que hay que configurar. Datos de cada evento y del perfil: `EVENTS_CONTRACT.md`.
 
-Variables del **perfil** (las tres): `nombre_invex`, `email_invex`, `celular_invex`, `producto_interes_invex`,
+Variables del **perfil**: `nombre_invex`, `email_invex`, `celular_invex`, `producto_interes_invex`,
 `paso_actual_invex`, `pasos_totales_invex`, `estatus_solicitud_invex`, `Folio`, `Origen`.
 
 ## 1. OTP por email
@@ -17,23 +17,21 @@ Variables del **perfil** (las tres): `nombre_invex`, `email_invex`, `celular_inv
   - Asunto: «{nombre_invex}, tu código de verificación INVEX»
   - Cuerpo: «Tu código para continuar tu solicitud de {producto_interes_invex} es **{otp_code}**. Vence en 10 minutos.
     Si no fuiste tú, ignora este correo.»
-- Variables: `otp_code` (evento), `nombre_invex`, `producto_interes_invex` (perfil).
 - Plan B si el correo tarda o cae en spam: el código también se ve en el panel del presentador.
 
 ## 2. Cliente que abandona (recuperación)
 
 - **Entrada:** evento `invex_application_abandoned`. Filtro opcional: `Origen = demo_invex_solicitud_tdc` (perfil).
 - **Reentrada:** permitida (en la demo se repite); para ensayos, sin límite o 1 cada 5 minutos.
-- **Salida:** si llega `invex_step_completed` con `step = 4` (terminó la solicitud).
-- Variables del evento: `step_name`, `next_step_name`, `resume_url`, `product_name`, `product_url`.
-- Dos enlaces en cada mensaje: **Continuar mi solicitud** → `resume_url` (retoma en la demo) y **Ver la tarjeta** →
-  `product_url` (página real del producto en sitios.invex.com, según la tarjeta que eligió).
+- **Salida:** si llega `invex_application_completed`.
+- Variables del evento: `step`, `step_name` (paso donde se quedó), `product_url` (página de la tarjeta elegida) y,
+  si está en el esquema, `resume_url` (vuelve al paso pendiente de la demo).
 
 ```
 invex_application_abandoned
   → Email
   → Espera → ¿finalizó? sí → fin
-  → WhatsApp (plantilla con botones)
+  → WhatsApp (plantilla con botón)
   → Espera → ¿finalizó? sí → fin
   → Llamada de voz IA
   → Espera → ¿finalizó? sí → fin
@@ -46,33 +44,31 @@ invex_application_abandoned
 | WhatsApp → Voz | 2 min | 24 h |
 | Voz → Push | 1 min | 48 h |
 
-**Email** — Asunto «{nombre_invex}, tu {producto_interes_invex} te espera». Cuerpo: «Te quedaste en
-{next_step_name}. Guardamos tus datos: retómala en un par de minutos.» Botón «Continuar mi solicitud» →
-`{resume_url}&utm_source=indigitall&utm_medium=email&utm_campaign=invex_recovery`.
+**Email** — Asunto «{nombre_invex}, tu {producto_interes_invex} te espera». Cuerpo: «Te quedaste en {step_name}.
+Guardamos tus datos: termínala en un par de minutos.» Botón «Continuar mi solicitud» → `{resume_url}` (o
+`{product_url}`); enlace secundario «Ver la tarjeta» → `{product_url}`.
 
 **WhatsApp** (plantilla aprobada por Meta; pedirla con tiempo):
-«Hola {{nombre_invex}}, tu solicitud de {{producto_interes_invex}} quedó en {{next_step_name}}. Retómala donde la
-dejaste, ya guardamos tus datos.» Botones: **Continuar mi solicitud** (URL `{{resume_url}}&utm_source=indigitall&utm_medium=whatsapp&utm_campaign=invex_recovery`)
-y **Ver la tarjeta** (URL `{{product_url}}`). Si la plantilla admite un tercer botón: **Hablar con un asesor**.
+«Hola {{nombre_invex}}, tu solicitud de {{producto_interes_invex}} quedó en {{step_name}}. Retómala donde la dejaste,
+ya guardamos tus datos.» Botones: **Continuar mi solicitud** (URL `{{resume_url}}` o `{{product_url}}`) y **Hablar
+con un asesor**.
 
 **Llamada de voz IA** — «Hola {nombre_invex}, te llamo de INVEX. Vimos que tu solicitud de
-{producto_interes_invex} se quedó en {next_step_name}. ¿Te reenvío el enlace por WhatsApp para que la termines en dos
-minutos?». El resultado puede guardarse en `resultado_llamada_ia_invex`. `next_step_name` ya llega legible
-(«Domicilio», «Validación crediticia», «Confirmación»).
+{producto_interes_invex} se quedó en {step_name}. ¿Te reenvío el enlace por WhatsApp para que la termines en dos
+minutos?». El resultado puede guardarse en `resultado_llamada_ia_invex`.
 
-**Push** — Título «{nombre_invex}, retoma tu solicitud», texto «Te falta {next_step_name}», URL
-`{resume_url}&utm_source=indigitall&utm_medium=push&utm_campaign=invex_recovery`. Solo llega al navegador donde se
-aceptaron notificaciones.
+**Push** — Título «{nombre_invex}, retoma tu solicitud», texto «Te falta {step_name}», URL `{resume_url}` (o
+`{product_url}`). Solo llega al navegador donde se aceptaron notificaciones.
 
-Cada abandono trae su propio enlace: `resume_url` lleva el paso pendiente dentro del token; el journey solo añade los
-`utm_*` del canal.
+UTM opcional por canal: añadir `&utm_source=indigitall&utm_medium=<email|whatsapp|voz|push>&utm_campaign=invex_recovery`
+a `resume_url`.
 
 ## 3. Cliente que finaliza
 
-- **Entrada:** evento `invex_step_completed` con condición `step = 4`.
+- **Entrada:** evento `invex_application_completed` (sin condiciones: solo se envía al terminar).
 - **Flujo:** WhatsApp (o email) de bienvenida inmediato.
 - **WhatsApp / Email:** «¡Felicidades {nombre_invex}! Tu {producto_interes_invex} está preaprobada. Tu folio es
-  {Folio}. Un asesor te contactará para concluir la contratación.»
-- Variables: `nombre_invex`, `producto_interes_invex`, `Folio` (perfil; en pantalla se muestra como `INVX-DEMO-{Folio}`)
-  y `product_url` (evento) para el botón **Conoce tu tarjeta**.
+  {Folio}. Un asesor te contactará para concluir la contratación.» Botón **Conoce tu tarjeta** → `{product_url}`.
+- Variables: `nombre_invex`, `producto_interes_invex`, `Folio` (perfil; en pantalla `INVX-DEMO-{Folio}`) y
+  `product_url` (evento).
 - Este mismo evento es la salida del journey 2.

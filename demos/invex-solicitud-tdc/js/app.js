@@ -1,9 +1,9 @@
 // INVEX demo — page controller. Reuses the shared core (SDK client, opt-in, simulator,
 // diagnostics, normalization, identity store, resets) without modifying it.
 //
-// Start (user gesture) → permission → indigitall.init → Device ID → step 1 → OTP →
-// identify + CDP + invex_step_completed(1) → CURP block → step 2 → event → step 3 → event
-// → simulated pre-approval → step 4 → invex_step_completed (step 4).
+// Start (card choice + user gesture) → permission → indigitall.init → Device ID → step 1 contact →
+// identify + CDP profile → invex_otp_requested → OTP ok → CURP block → steps 2-3 (CDP only)
+// → simulated pre-approval → step 4 → invex_application_completed. Abandonment → invex_application_abandoned.
 // No permission / unsupported browser / iPhone without PWA → visual mode (no SDK calls).
 
 import { createIndigitallClient, loadScript } from '../../../shared/js/indigitall-client.js';
@@ -667,8 +667,8 @@ async function main() {
     if (visual) { panel.setStatus('Modo visual: no hay envíos.'); return; }
     try {
       const r = await flow.abandon();
-      watcher.markSent(r.data.step);
-      panel.setStatus(`Abandono enviado: paso ${r.data.step} (${r.data.step_name}) → retomar en ${r.data.next_step_name}.`);
+      watcher.markSent(flow.lastStep);
+      panel.setStatus(`Abandono enviado: quedó en el paso ${r.data.step} (${r.data.step_name}).`);
     } catch (err) {
       panel.setStatus(`No se envió el abandono: ${err.code}.`);
     }
@@ -684,7 +684,7 @@ async function main() {
     onAbandon: async (reason) => {
       const r = await flow.abandon();
       diag.info(`Abandono automático (${reason})`);
-      panel.setStatus(`Abandono automático (${reason}) enviado: paso ${r.data.step} (${r.data.step_name}) → retomar en ${r.data.next_step_name}.`);
+      panel.setStatus(`Abandono automático (${reason}) enviado: quedó en el paso ${r.data.step} (${r.data.step_name}).`);
       return r;
     },
   });
@@ -704,7 +704,7 @@ async function main() {
     try {
       await flow.complete();
       saveSession();
-      panel.setStatus('Solicitud completada: invex_step_completed (paso 4) enviado.');
+      panel.setStatus(`Solicitud completada: ${config.events.completed} enviado.`);
     } catch (err) {
       panel.setStatus(`No se envió la finalización: ${err.code}.`);
     }

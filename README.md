@@ -228,9 +228,9 @@ configuración (`invex.config.json`, validada por `js/invex-config.js`, no por `
   en el perfil, los eventos y el enlace de retoma.
 - Tres journeys: OTP por email (`invex_otp_requested`), cliente que abandona (`invex_application_abandoned`, que la
   página envía sola tras 90 s sin actividad o al salir; también desde el panel) y cliente que finaliza
-  (`invex_step_completed` con `step = 4`). El estado de la solicitud se escribe antes de cada evento en campos CDP que
-  ya existen, con sus tipos actuales (`paso_actual_invex`, `estatus_solicitud_invex`, `Folio`, `*_invex`).
-- Retoma por paso sin backend: `?r=<token>` (sesión, paso pendiente y primer nombre; sin email ni teléfono).
+  (`invex_application_completed`). Solo esos tres eventos: el avance de cada paso se escribe en campos CDP que ya
+  existen, con sus tipos actuales (`paso_actual_invex`, `estatus_solicitud_invex`, `Folio`, `*_invex`).
+- Retoma por paso sin backend: `?r=<token>` (sesión, paso pendiente, primer nombre y tarjeta; sin email ni teléfono).
 - CURP, RFC, domicilio, firma y OTP no salen del navegador. El OTP y el buró son simulados.
 - Documentación: `docs/invex-demo/EVENTS_CONTRACT.md` (contrato real), `JOURNEY_SPEC.md` (consola) y
   `DEMO_RUNBOOK.md` (guion, plan B, caso iPhone).

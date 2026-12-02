@@ -4,14 +4,16 @@
 // 120 s cooldown would block the per-step updates.
 //
 // The state of the application lives in the CDP (existing contact fields, console types:
-// paso_* String, Folio Number). Events mark the moments that start the three journeys:
+// paso_* String, Folio Number). Only three events, one per journey:
 //
 //   Contact data ("Siguiente"): [unlink if another email] → link(email, PUSH) → setFields(profile, paso 1)
-//   OTP sent / resent:          invex_otp_requested            → journey 3 (email with the code)
-//   OTP validated (step 1):     setFields(paso 2) → invex_step_completed
-//   Steps 2-3:                  setFields(state)  → invex_step_completed
-//   Step 4:                     setFields(state + Folio) → invex_step_completed step 4 → journey 1 (finished)
-//   Abandon (auto or panel):    invex_application_abandoned   → journey 2 (recovery)
+//   OTP sent / resent:          invex_otp_requested          → OTP journey (email with the code)
+//   OTP validated, steps 2-3:   setFields(paso_actual_invex, estatus)   (CDP only, no event)
+//   Step 4:                     setFields(state + Folio) → invex_application_completed → finished journey
+//   Abandon (auto or panel):    invex_application_abandoned  → recovery journey
+//
+// Completed / abandoned payload: { step, step_name, product_url } (+ resume_url on abandonment).
+// On abandonment, step is the PENDING step (same as paso_actual_invex).
 //
 // Never sent: CURP, RFC, signature, address. The OTP travels only in invex_otp_requested
 // (it is a demo code; in production the code is delivered by the bank's own API).
@@ -58,17 +60,9 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
   /** Event payloads: lean, per event (schemas in docs/invex-demo/EVENTS_CONTRACT.md). */
   function eventData(eventCode, step, extra = {}) {
     if (eventCode === config.events.otp) return { application_id: sessionId, otp_code: extra.otpCode };
-    const base = {
-      application_id: sessionId,
-      product_code: config.productCode,
-      product_name: config.product,
-      product_url: config.productUrl,
-      step,
-      step_name: STEP_LABELS[step] ?? null,
-    };
-    if (eventCode === config.events.abandoned) {
-      return { ...base, next_step_name: STEP_LABELS[step + 1] ?? null, resume_url: resumeUrl(step + 1) };
-    }
+    const base = { step, step_name: STEP_LABELS[step] ?? null, product_url: config.productUrl };
+    // resume_url: link back to the pending step of this demo (dropped by the console if not in the schema).
+    if (eventCode === config.events.abandoned) return { ...base, resume_url: resumeUrl(step) };
     return base;
   }
 
@@ -92,7 +86,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     // Readable summary for the presenter (no personal data: codes and step names only).
     diag.info(eventCode === config.events.otp
       ? `${eventCode} · código enviado por email (journey OTP)`
-      : `${eventCode} · step ${step} (${STEP_NAMES[step]}) → next ${STEP_NAMES[step + 1] ?? '—'}`);
+      : `${eventCode} · step ${step} (${STEP_NAMES[step]})`);
     diag.set({ lastConfirmation: simulated ? 'SIMULATED (dry-run)' : 'ACCEPTED_BY_API', event: `${eventCode} · step ${step}` });
     return { eventCode, eventId, data };
   }
@@ -166,41 +160,37 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
       return send(config.events.otp, 1, { otpCode });
     },
 
-    /** OTP validated: step 1 completed. */
+    /** OTP validated: step 1 completed (CDP only). */
     async completeStep1() {
       await ensureIdentity();
       await writeState({ paso_actual_invex: '2', estatus_solicitud_invex: STATUS.inProgress });
-      const r = await send(config.events.step, 1);
       lastStep = 1;
-      return r;
     },
 
-    /** Steps 2 and 3. */
+    /** Steps 2 and 3 (CDP only). */
     async completeStep(step) {
       if (![2, 3].includes(step)) throw new Error('completeStep is for steps 2 and 3');
       await ensureIdentity();
       await writeState({ paso_actual_invex: String(step + 1), estatus_solicitud_invex: step === 3 ? STATUS.accepted : STATUS.inProgress });
-      const r = await send(config.events.step, step);
       lastStep = step;
-      return r;
     },
 
     /** Step 4: application completed (also used by the presenter for the iPhone case). */
     async complete({ folio = makeFolio() } = {}) {
       await ensureIdentity();
       await writeState({ paso_actual_invex: '4', estatus_solicitud_invex: STATUS.accepted, Folio: folio });
-      const r = await send(config.events.step, 4);
+      const r = await send(config.events.completed, 4);
       lastStep = 4;
       return { ...r, folio };
     },
 
-    /** Presenter: simulated abandonment at the last completed step. Needs an identity. */
+    /** Abandonment (auto or presenter): reports the pending step. Needs a validated OTP. */
     async abandon() {
       if (!identified || lastStep < 1) {
         throw new FlowError('abandon', Object.assign(new Error('Complete step 1 first'), { code: 'NO_IDENTITY' }));
       }
       if (lastStep >= 4) throw new FlowError('abandon', Object.assign(new Error('Application already completed'), { code: 'COMPLETED' }));
-      return send(config.events.abandoned, lastStep);
+      return send(config.events.abandoned, lastStep + 1);
     },
   };
 }

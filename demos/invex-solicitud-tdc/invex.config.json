@@ -93,9 +93,9 @@
   "origen": "demo_invex_solicitud_tdc",
   "defaultCountry": "MX",
   "events": {
-    "step": "invex_step_completed",
+    "otp": "invex_otp_requested",
     "abandoned": "invex_application_abandoned",
-    "otp": "invex_otp_requested"
+    "completed": "invex_application_completed"
   },
   "abandon": {
     "inactivitySeconds": 90,
