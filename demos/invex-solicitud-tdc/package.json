@@ -1,0 +1,6 @@
+{
+  "name": "invex-solicitud-tdc",
+  "private": true,
+  "type": "module",
+  "description": "Marks this demo's js/ as ES modules so Node's test runner can import them. Not a build step."
+}

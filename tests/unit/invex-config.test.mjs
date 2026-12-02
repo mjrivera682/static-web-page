@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { validateInvexConfig } from '../../demos/invex-solicitud-tdc/js/invex-config.js';
+
+const base = JSON.parse(readFileSync(new URL('../../demos/invex-solicitud-tdc/invex.config.json', import.meta.url), 'utf8'));
+
+test('invex.config.json is valid', () => {
+  assert.deepEqual(validateInvexConfig(base), []);
+});
+
+test('push must stay enabled and the SDK version pinned to the single copy', () => {
+  const c = structuredClone(base);
+  c.indigitall.pushMode = 'disabled';
+  c.indigitall.sdkVersion = '4.9.1';
+  const p = validateInvexConfig(c).join(' | ');
+  assert.ok(p.includes('pushMode') && p.includes('sdkVersion'));
+});
+
+test('events must be three different snake_case codes', () => {
+  const c = structuredClone(base);
+  c.events.abandoned = c.events.step;
+  c.events.completed = 'Invex Completed';
+  const p = validateInvexConfig(c).join(' | ');
+  assert.ok(p.includes('three different') && p.includes('events.completed'));
+});
+
+test('stepFields must be boolean; otp and timeout bounded; mode only live/dry-run', () => {
+  const c = structuredClone(base);
+  c.cdp.stepFields = 'yes';
+  c.otp.maxResends = 0;
+  c.flow.operationTimeoutMs = 10;
+  c.mode = 'prod';
+  const p = validateInvexConfig(c).join(' | ');
+  for (const s of ['cdp.stepFields', 'otp.maxResends', 'operationTimeoutMs', 'mode']) assert.ok(p.includes(s), s);
+});
+
+test('appKey must be a UUID; urlDeviceApi null or https …/v1', () => {
+  const c = structuredClone(base);
+  c.indigitall.appKey = 'server-key-123';
+  c.indigitall.urlDeviceApi = 'http://x/v2';
+  const p = validateInvexConfig(c).join(' | ');
+  assert.ok(p.includes('appKey') && p.includes('urlDeviceApi'));
+});

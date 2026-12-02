@@ -1,0 +1,52 @@
+# INVEX · Runbook de la demo con la dirección
+
+URL: https://mjrivera682.github.io/static-web-page/demos/invex-solicitud-tdc/
+Presentador: añadir `?presenter=1` (o `Ctrl+Shift+P`). Ensayo sin envíos: `?mode=dry-run&presenter=1`.
+
+## 1. Antes de la sesión (día previo)
+
+1. Journey activo según `JOURNEY_SPEC.md`, filtrado por `Origen = demo_invex_solicitud_tdc`, con esperas cortas.
+2. Plantilla de WhatsApp aprobada y agente de voz con las variables `name`, `product`, `next_step_name`, `resume_url`.
+3. Ensayo completo en `?mode=dry-run&presenter=1`: recorrido 1→4, abandono tras el paso 1 y apertura de la
+   `resume_url` («Copiar resume_url» en el panel; añadir `&mode=dry-run` para seguir en simulación).
+4. Ensayo real con un correo y un celular internos: abandono tras el paso 1 → verificar email, WhatsApp, llamada y
+   push; abrir el enlace del WhatsApp en el celular → aterriza en Domicilio.
+5. Navegador de la sesión: Chrome o Edge de escritorio, ventana normal (no incógnito), notificaciones permitidas
+   para `mjrivera682.github.io`. Si hubo pruebas previas: panel → «Reset sesión».
+
+## 2. Guion (≈10 min)
+
+| # | Quién | Qué | Qué se ve |
+|---|---|---|---|
+| 1 | Presentador | Abre la URL con `?presenter=1` y explica el contexto | Micrositio HILTON HONORS INVEX, banner «Entorno de demostración» |
+| 2 | Directora | «Iniciar demo INVEX» → **Permitir** notificaciones | Paso 1 activo |
+| 3 | Directora | Nombre, apellidos, **su celular y su correo** (dos veces), acepta aviso y autorización de contacto | «Correo verificado…» en verde |
+| 4 | Directora | «Siguiente» → introduce el OTP que el presentador lee en el panel | Bloque CURP. En el panel: `identify → setFields → invex_step_completed (paso 1)` |
+| 5 | Presentador | Explica: «ya está en la CDP; ahora se va» → **«Simular abandono ahora»** | Panel: «Abandono enviado: paso 1 → retomar en domicilio» |
+| 6 | — | Esperar las etapas del journey | Email (≈1 min) → WhatsApp → llamada de voz IA («te quedaste en domicilio») → push |
+| 7 | Directora | Abre «Continuar mi solicitud» del WhatsApp en su celular | «Hola {nombre}, retomemos donde te quedaste», paso 1 en ✓, pide opt-in y confirmar correo, aterriza en **Domicilio** |
+| 8 | Directora | Termina los pasos 2 y 3 (CP del catálogo, p. ej. 06700) y firma | «Preaprobada» → folio `INVX-DEMO-…` → `invex_application_completed` (sale del journey) |
+
+Punto de conversación: el consentimiento de contacto se pidió en el **paso 1** (en el formulario real está en el
+paso 3) porque sin él no hay base legal para contactar a quien abandona.
+
+## 3. Plan B
+
+**El correo corporativo bloquea el email** (ya pasó): usar un correo personal de la directora o uno de demostración
+del equipo y mostrar el email en la pantalla del presentador; WhatsApp y voz no dependen del correo.
+
+**iPhone / Safari**: Web Push solo funciona si el sitio está instalado como app (PWA), así que el opt-in y `link()`
+fallan en el celular. La página ofrece «Continuar en modo visual»: la directora termina el recorrido sin envíos y el
+presentador pulsa **«Marcar como completada»** en su panel (en el escritorio donde ella hizo el paso 1) para enviar
+`invex_application_completed` y cerrar el journey.
+
+**Notificaciones bloqueadas en el navegador**: la pantalla de inicio muestra cómo restablecerlas; o seguir en modo
+visual y lanzar el abandono desde otra sesión ya identificada.
+
+**Sin conexión o error de envío**: la UI no avanza y muestra el error; reintentar el botón (mismo `eventId`). Para
+mostrar la experiencia sin envíos, `?mode=dry-run`.
+
+## 4. Después
+
+Panel → «Reset sesión» (unlink, limpia `sessionStorage`, nueva sesión). Los datos introducidos quedan en el proyecto de
+demostración de indigitall; purgarlos si se usaron datos reales.
