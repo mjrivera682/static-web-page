@@ -1,12 +1,15 @@
 // Per-step reporting to indigitall for the INVEX application. Same guarantees as the
 // shared runLeadFlow (each call waits for its callback, a failure stops the chain, no
-// success without confirmation) but multi-event: runLeadFlow is single-submit and its
-// 120 s cooldown would block the per-step events.
+// success without confirmation) but multi-step: runLeadFlow is single-submit and its
+// 120 s cooldown would block the per-step updates.
 //
-//   Step 1 (after OTP): [unlink if another email] → link(email, PUSH) → setFields → event
-//   Steps 2-3:          [setFields if cdp.stepFields] → event invex_step_completed
-//   Step 4:             [setFields if cdp.stepFields] → event invex_application_completed
-//   Abandon (panel):    [setFields if cdp.stepFields] → event invex_application_abandoned
+// The state of the application lives in the CDP (existing contact fields, see CDP_FIELDS);
+// events only mark the moment and carry what the profile cannot hold (resume_url).
+//
+//   Step 1 (after OTP): [unlink if another email] → link(email, PUSH) → setFields(profile + state) → invex_step_completed
+//   Steps 2-3:          setFields(state) → invex_step_completed
+//   Step 4:             setFields(state + Folio) → invex_application_completed
+//   Abandon (panel):    setFields(estatus abandonada) → invex_application_abandoned
 //
 // Never sent: CURP, RFC, signature, address, OTP. Only the fields built below.
 
@@ -15,6 +18,12 @@ import { generateSubmissionId } from '../../../shared/js/guard.js';
 import { STEP_NAMES, encodeResumeToken, buildResumeUrl, safeFirstName } from './resume-token.js';
 
 export { STEP_NAMES };
+
+/** Values of estatus_solicitud_invex. */
+export const STATUS = Object.freeze({ inProgress: 'en_curso', preapproved: 'preaprobada', abandoned: 'abandonada', completed: 'completada' });
+
+/** Demo folio, e.g. INVX-DEMO-042317 (fictitious). */
+export const makeFolio = () => `INVX-DEMO-${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`;
 
 /**
  * @param {object} p
@@ -37,19 +46,14 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     sessionId, pendingStep: Math.min(Math.max(pendingStep, 1), 4), firstName: person?.firstName,
   }));
 
-  /** Event payload: the same keys for every event (see docs/invex-demo/EVENTS_CONTRACT.md). */
-  function eventData(step) {
-    return {
-      name: person.name,
-      phone: person.phoneE164,
-      product: config.product,
-      session_id: sessionId,
-      step,
-      step_name: STEP_NAMES[step] ?? null,
-      next_step_name: STEP_NAMES[step + 1] ?? null,
-      resume_url: resumeUrl(step + 1),
-      Origen: config.origen,
-    };
+  /** Event payloads: lean, per event (schemas in docs/invex-demo/EVENTS_CONTRACT.md). */
+  function eventData(eventCode, step, extra = {}) {
+    const base = { session_id: sessionId, step, step_name: STEP_NAMES[step] ?? null };
+    if (eventCode === config.events.abandoned) {
+      return { ...base, next_step_name: STEP_NAMES[step + 1] ?? null, resume_url: resumeUrl(step + 1) };
+    }
+    if (eventCode === config.events.completed) return { session_id: sessionId, folio: extra.folio ?? null };
+    return base;
   }
 
   async function run(stepName, payload, fn) {
@@ -60,24 +64,24 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     }
   }
 
-  async function send(eventCode, step) {
+  async function send(eventCode, step, extra) {
     const key = `${eventCode}:${step}`;
     if (!pendingIds.has(key)) pendingIds.set(key, generateSubmissionId());
     const eventId = pendingIds.get(key);
     const eventAt = now().toISOString();
-    const data = eventData(step);
+    const data = eventData(eventCode, step, extra);
     await run(`event ${eventCode}`, { eventCode, data, eventId, eventAt },
       () => client.sendEvent(eventCode, eventId, eventAt, data));
     pendingIds.delete(key);
     // Readable summary for the presenter (no personal data: codes and step names only).
-    diag.info(`${eventCode} · step ${step} (${data.step_name}) → next ${data.next_step_name ?? '—'}`);
+    diag.info(`${eventCode} · step ${step} (${STEP_NAMES[step]}) → next ${STEP_NAMES[step + 1] ?? '—'}`);
     diag.set({ lastConfirmation: simulated ? 'SIMULATED (dry-run)' : 'ACCEPTED_BY_API', event: `${eventCode} · step ${step}` });
     return { eventCode, eventId, data };
   }
 
-  async function stepFields(fields) {
-    if (!config.cdp.stepFields) return;
-    await run('setFields (step)', fields, () => client.setFields(fields));
+  /** Writes the application state to existing CDP contact fields (always before the event). */
+  async function writeState(fields) {
+    await run('setFields', fields, () => client.setFields(fields));
   }
 
   /** Re-link in a new page of the same session (resume in the same browser). */
@@ -128,9 +132,15 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
         Country_code: Number(person.countryCode),
         producto_de_interes: config.product,
         Origen: config.origen,
+        nombre_invex: person.firstName,
+        email_invex: person.email,
+        celular_invex: person.phoneE164,
+        producto_interes_invex: config.product,
+        pasos_totales_invex: 4,
+        paso_actual_invex: 2,
+        estatus_solicitud_invex: STATUS.inProgress,
       };
-      if (config.cdp.stepFields) Object.assign(fields, { ultimo_paso: 1, estado_solicitud: 'en_curso', url_retoma: resumeUrl(2) });
-      await run('setFields', fields, () => client.setFields(fields));
+      await writeState(fields);
       const r = await send(config.events.step, 1);
       lastStep = 1;
       return r;
@@ -140,19 +150,19 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     async completeStep(step) {
       if (![2, 3].includes(step)) throw new Error('completeStep is for steps 2 and 3');
       await ensureIdentity();
-      await stepFields({ ultimo_paso: step, estado_solicitud: 'en_curso', url_retoma: resumeUrl(step + 1) });
+      await writeState({ paso_actual_invex: step + 1, estatus_solicitud_invex: step === 3 ? STATUS.preapproved : STATUS.inProgress });
       const r = await send(config.events.step, step);
       lastStep = step;
       return r;
     },
 
     /** Step 4: application completed (also used by the presenter for the iPhone case). */
-    async complete() {
+    async complete({ folio = makeFolio() } = {}) {
       await ensureIdentity();
-      await stepFields({ ultimo_paso: 4, estado_solicitud: 'completada', url_retoma: resumeUrl(4) });
-      const r = await send(config.events.completed, 4);
+      await writeState({ paso_actual_invex: 4, estatus_solicitud_invex: STATUS.completed, Folio: folio });
+      const r = await send(config.events.completed, 4, { folio });
       lastStep = 4;
-      return r;
+      return { ...r, folio };
     },
 
     /** Presenter: simulated abandonment at the last completed step. Needs an identity. */
@@ -161,7 +171,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
         throw new FlowError('abandon', Object.assign(new Error('Complete step 1 first'), { code: 'NO_IDENTITY' }));
       }
       if (lastStep >= 4) throw new FlowError('abandon', Object.assign(new Error('Application already completed'), { code: 'COMPLETED' }));
-      await stepFields({ ultimo_paso: lastStep, estado_solicitud: 'abandonada', url_retoma: resumeUrl(lastStep + 1) });
+      await writeState({ paso_actual_invex: lastStep + 1, estatus_solicitud_invex: STATUS.abandoned });
       return send(config.events.abandoned, lastStep);
     },
   };

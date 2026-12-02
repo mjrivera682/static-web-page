@@ -25,14 +25,13 @@ test('events must be three different snake_case codes', () => {
   assert.ok(p.includes('three different') && p.includes('events.completed'));
 });
 
-test('stepFields must be boolean; otp and timeout bounded; mode only live/dry-run', () => {
+test('otp and timeout bounded; mode only live/dry-run', () => {
   const c = structuredClone(base);
-  c.cdp.stepFields = 'yes';
   c.otp.maxResends = 0;
   c.flow.operationTimeoutMs = 10;
   c.mode = 'prod';
   const p = validateInvexConfig(c).join(' | ');
-  for (const s of ['cdp.stepFields', 'otp.maxResends', 'operationTimeoutMs', 'mode']) assert.ok(p.includes(s), s);
+  for (const s of ['otp.maxResends', 'operationTimeoutMs', 'mode']) assert.ok(p.includes(s), s);
 });
 
 test('appKey must be a UUID; urlDeviceApi null or https …/v1', () => {

@@ -225,8 +225,9 @@ configuración (`invex.config.json`, validada por `js/invex-config.js`, no por `
 - URL: `…/demos/invex-solicitud-tdc/` · panel del presentador: `?presenter=1` o `Ctrl+Shift+P` · ensayo:
   `?mode=dry-run&presenter=1`.
 - Eventos: `invex_step_completed` (pasos 1–3), `invex_application_completed` (paso 4) e
-  `invex_application_abandoned` (botón «Simular abandono ahora» del panel). Atributos CDP existentes con
-  `Origen = demo_invex_solicitud_tdc`.
+  `invex_application_abandoned` (botón «Simular abandono ahora» del panel), con datos mínimos. El estado de la
+  solicitud se escribe en campos CDP existentes (`paso_actual_invex`, `estatus_solicitud_invex`, `Folio`, `*_invex`)
+  antes de cada evento, con `Origen = demo_invex_solicitud_tdc`.
 - Retoma por paso sin backend: `?r=<token>` (sesión, paso pendiente y primer nombre; sin email ni teléfono).
 - CURP, RFC, domicilio, firma y OTP no salen del navegador. El OTP y el buró son simulados.
 - Documentación: `docs/invex-demo/EVENTS_CONTRACT.md` (contrato real), `JOURNEY_SPEC.md` (consola) y

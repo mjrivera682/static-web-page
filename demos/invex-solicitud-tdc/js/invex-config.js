@@ -31,7 +31,6 @@ export function validateInvexConfig(c) {
   for (const k of ['step', 'abandoned', 'completed']) need(EVENT_RE.test(ev[k] ?? ''), `events.${k} must be an event code (snake_case)`);
   need(new Set([ev.step, ev.abandoned, ev.completed]).size === 3, 'events must be three different codes');
 
-  need(typeof c.cdp?.stepFields === 'boolean', 'cdp.stepFields must be true or false');
   need(Number.isInteger(c.otp?.maxResends) && c.otp.maxResends >= 1 && c.otp.maxResends <= 10, 'otp.maxResends must be an integer 1..10');
   need(Number.isInteger(c.flow?.operationTimeoutMs) && c.flow.operationTimeoutMs >= 1000, 'flow.operationTimeoutMs must be ≥ 1000');
   return problems;

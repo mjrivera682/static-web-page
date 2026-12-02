@@ -6,7 +6,7 @@ Presentador: añadir `?presenter=1` (o `Ctrl+Shift+P`). Ensayo sin envíos: `?mo
 ## 1. Antes de la sesión (día previo)
 
 1. Journey activo según `JOURNEY_SPEC.md`, filtrado por `Origen = demo_invex_solicitud_tdc`, con esperas cortas.
-2. Plantilla de WhatsApp aprobada y agente de voz con las variables `name`, `product`, `next_step_name`, `resume_url`.
+2. Plantilla de WhatsApp aprobada y agente de voz con `nombre_invex`, `producto_interes_invex` (perfil) y `next_step_name`, `resume_url` (evento).
 3. Ensayo completo en `?mode=dry-run&presenter=1`: recorrido 1→4, abandono tras el paso 1 y apertura de la
    `resume_url` («Copiar resume_url» en el panel; añadir `&mode=dry-run` para seguir en simulación).
 4. Ensayo real con un correo y un celular internos: abandono tras el paso 1 → verificar email, WhatsApp, llamada y
@@ -21,7 +21,7 @@ Presentador: añadir `?presenter=1` (o `Ctrl+Shift+P`). Ensayo sin envíos: `?mo
 | 1 | Presentador | Abre la URL con `?presenter=1` y explica el contexto | Micrositio HILTON HONORS INVEX, banner «Entorno de demostración» |
 | 2 | Directora | «Iniciar demo INVEX» → **Permitir** notificaciones | Paso 1 activo |
 | 3 | Directora | Nombre, apellidos, **su celular y su correo** (dos veces), acepta aviso y autorización de contacto | «Correo verificado…» en verde |
-| 4 | Directora | «Siguiente» → introduce el OTP que el presentador lee en el panel | Bloque CURP. En el panel: `identify → setFields → invex_step_completed (paso 1)` |
+| 4 | Directora | «Siguiente» → introduce el OTP que el presentador lee en el panel | Bloque CURP. En el panel: `identify → setFields (perfil + paso_actual_invex 2) → invex_step_completed (paso 1)` |
 | 5 | Presentador | Explica: «ya está en la CDP; ahora se va» → **«Simular abandono ahora»** | Panel: «Abandono enviado: paso 1 → retomar en domicilio» |
 | 6 | — | Esperar las etapas del journey | Email (≈1 min) → WhatsApp → llamada de voz IA («te quedaste en domicilio») → push |
 | 7 | Directora | Abre «Continuar mi solicitud» del WhatsApp en su celular | «Hola {nombre}, retomemos donde te quedaste», paso 1 en ✓, pide opt-in y confirmar correo, aterriza en **Domicilio** |

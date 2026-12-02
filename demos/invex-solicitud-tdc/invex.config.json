@@ -17,7 +17,6 @@
     "abandoned": "invex_application_abandoned",
     "completed": "invex_application_completed"
   },
-  "cdp": { "stepFields": false },
   "otp": { "maxResends": 4 },
   "flow": { "operationTimeoutMs": 10000 }
 }
