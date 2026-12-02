@@ -147,7 +147,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
         nombre_invex: person.firstName,
         email_invex: person.email,
         celular_invex: person.phoneE164,
-        producto_interes_invex: config.product,
+        producto_interes_invex: config.productCode, // code (TDC_SAMS_CLUB…) for journey conditions
         pasos_totales_invex: '4',
         paso_actual_invex: '1',
         estatus_solicitud_invex: STATUS.inProgress,

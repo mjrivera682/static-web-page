@@ -55,7 +55,7 @@ test('step 1: link → profile (paso 1) → invex_otp_requested → OTP ok → p
     name: 'María Pérez López', email: 'maria.demo@example.com', Phone: 525512345678, Country_code: 52,
     producto_de_interes: 'Tarjeta de Crédito HILTON HONORS INVEX', Origen: 'demo_invex_solicitud_tdc',
     nombre_invex: 'María', email_invex: 'maria.demo@example.com', celular_invex: '+525512345678',
-    producto_interes_invex: 'Tarjeta de Crédito HILTON HONORS INVEX',
+    producto_interes_invex: 'TDC_HILTON_HONORS',
     pasos_totales_invex: '4', paso_actual_invex: '1', estatus_solicitud_invex: 'en proceso',
   });
   assert.equal(flow.lastStep, 0);
@@ -209,7 +209,7 @@ test("selected product (Sam's Club) drives the CDP profile, both journey events 
   const { sim, flow } = await setup({ cfg });
   await step1(flow);
   const profile = sim.calls.find((c) => c.method === 'assignOrUpdateValueToCustomerFields').args[0];
-  assert.equal(profile.producto_interes_invex, "Tarjeta de Crédito SAM'S CLUB INVEX");
+  assert.equal(profile.producto_interes_invex, 'TDC_SAMS_CLUB');
   assert.equal(profile.producto_de_interes, "Tarjeta de Crédito SAM'S CLUB INVEX");
   const r = await flow.abandon();
   assert.match(r.data.product_url, /^https:\/\/sitios\.invex\.com\/.+GADS_SAMS_CON_SEARCH_GEN_PND$/);

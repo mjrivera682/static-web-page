@@ -6,7 +6,7 @@ Presentador: añadir `?presenter=1` (o `Ctrl+Shift+P`). Ensayo sin envíos: `?mo
 ## 1. Antes de la sesión (día previo)
 
 1. Los tres journeys activos según `JOURNEY_SPEC.md` (OTP por email, abandono con esperas cortas, finaliza).
-2. Plantilla de WhatsApp aprobada y agente de voz con `nombre_invex`, `producto_interes_invex` (perfil) y `step_name`, `product_url`, `resume_url` (evento).
+2. Plantilla de WhatsApp aprobada y agente de voz con `nombre_invex`, `producto_de_interes` (perfil) y `step_name`, `product_url`, `resume_url` (evento).
 3. Ensayo completo en `?mode=dry-run&presenter=1`: recorrido 1→4, abandono tras el paso 1 y apertura de la
    `resume_url` («Copiar resume_url» en el panel; añadir `&mode=dry-run` para seguir en simulación).
 4. Ensayo real con un correo y un celular internos: abandono tras el paso 1 → verificar email, WhatsApp, llamada y

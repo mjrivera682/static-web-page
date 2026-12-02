@@ -13,10 +13,10 @@ hay **tres eventos**, uno por journey; los pasos intermedios no generan eventos.
 
 ## 0. Producto (lo elige la clienta al iniciar)
 
-La tarjeta elegida viaja en el perfil (`producto_de_interes`, `producto_interes_invex`), en `product_url` de los
+La tarjeta elegida viaja en el perfil (`producto_de_interes` = nombre, `producto_interes_invex` = código), en `product_url` de los
 eventos y en el enlace de retoma (`k` del token). Una vez completado el paso 1 ya no se puede cambiar.
 
-| Código interno | Nombre (perfil) | `product_url` |
+| `producto_interes_invex` (código) | `producto_de_interes` (nombre) | `product_url` |
 |---|---|---|
 | `TDC_SAMS_CLUB` | Tarjeta de Crédito SAM'S CLUB INVEX | `https://sitios.invex.com/solicitud-digital/tramite/paso1/vO3yblub60NTgJnsXpVYtg/mvBTmcsHopuvikzG7zqdew/GADS_SAMS_CON_SEARCH_GEN_PND` |
 | `TDC_HILTON_HONORS` | Tarjeta de Crédito HILTON HONORS INVEX | `https://sitios.invex.com/solicitud-digital/tramite/paso1/oGhHx7ozavyOwzF3_LDesg/mvBTmcsHopuvikzG7zqdew/GADS_HILGEN_CON_SEARCH_GEN_PND` |
@@ -58,12 +58,12 @@ Catálogo en `invex.config.json` → `products` (por defecto: `defaultProduct`, 
 | `email` | String | email (también External ID) | | | | |
 | `Phone` | Number | 525512345678 | | | | |
 | `Country_code` | Number | 52 | | | | |
-| `producto_de_interes` | String | tarjeta elegida | | | | |
+| `producto_de_interes` | String | nombre de la tarjeta («Tarjeta de Crédito SAM'S CLUB INVEX») | | | | |
 | `Origen` | String | `demo_invex_solicitud_tdc` | | | | |
 | `nombre_invex` | String | primer nombre («María») | | | | |
 | `email_invex` | String | email (destino del OTP) | | | | |
 | `celular_invex` | String | `+525512345678` | | | | |
-| `producto_interes_invex` | String | tarjeta elegida | | | | |
+| `producto_interes_invex` | String | código de la tarjeta (`TDC_SAMS_CLUB`) | | | | |
 | `pasos_totales_invex` | String | `"4"` | | | | |
 | `paso_actual_invex` | String | `"1"` | `"2"` | `"3"` | `"4"` | `"4"` |
 | `estatus_solicitud_invex` | String | `en proceso` | `en proceso` | `en proceso` | `aceptada` | `aceptada` |
@@ -126,7 +126,7 @@ si el esquema no lo incluye, la consola lo descarta y los mensajes usan solo `pr
 | 4 | Confirmación | sí (pendiente) · también en `invex_application_completed` |
 
 `step_name` es el nombre que el cliente ve en el stepper: las plantillas y el agente de voz lo usan tal cual. El
-nombre de la tarjeta está en el perfil (`producto_interes_invex`) y el folio en `Folio`.
+nombre de la tarjeta está en el perfil (`producto_de_interes`), su código en `producto_interes_invex` y el folio en `Folio`.
 
 **Nunca** viajan (ni en eventos, ni en el CDP, ni en la URL): CURP, RFC, homoclave, sexo, nacionalidad, lugar de
 nacimiento, estado civil, ocupación, teléfono de casa, domicilio ni firma. El OTP viaja **solo** en
