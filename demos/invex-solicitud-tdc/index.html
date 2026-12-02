@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Solicitud de Tarjeta de Crédito · Demo</title>
+  <link rel="stylesheet" href="css/invex.css">
+</head>
+<body class="invx-body">
+  <div class="invx-banner" role="note">Entorno de demostración · indigitall</div>
+
+  <div class="invx-layout">
+    <aside class="invx-hero" aria-label="Producto">
+      <div class="invx-logo" data-asset="assets/logo.svg" data-alt="INVEX Banco"><span class="invx-logo-text">invex</span><span class="invx-logo-sub">Banco</span></div>
+      <div class="invx-hero-product">
+        <div class="invx-card" data-asset="assets/card.png" data-alt="Tarjeta de crédito">
+          <span class="invx-card-brand">HILTON HONORS</span>
+          <span class="invx-card-chip" aria-hidden="true"></span>
+          <span class="invx-card-bank">invex</span>
+        </div>
+        <div class="invx-hero-copy">
+          <p class="invx-hero-kicker">Tarjeta de Crédito</p>
+          <p class="invx-hero-name" id="hero-product">HILTON HONORS INVEX</p>
+          <p class="invx-hero-claim">Anualidad<sup>1</sup> gratis el primer año</p>
+        </div>
+      </div>
+      <ul class="invx-benefits">
+        <li><strong>Bono de bienvenida</strong> de 20,000 puntos<sup>2</sup>.</li>
+        <li><strong>Bono de aniversario</strong> de 15,000 puntos<sup>3</sup>.</li>
+        <li><strong>3 meses sin intereses</strong> en hoteles y resorts Hilton<sup>4</sup>.</li>
+        <li><strong>Acumulación de puntos</strong> por cada dólar gastado<sup>5</sup>.</li>
+      </ul>
+      <p class="invx-hero-legal">Beneficios ilustrativos para la demostración.</p>
+    </aside>
+
+    <main class="invx-main" id="invx-app">
+      <h1 class="invx-title">Solicitud de Tarjeta de Crédito</h1>
+      <ol class="invx-stepper" aria-label="Pasos de la solicitud">
+        <li data-step="1"><span class="invx-step-dot">1</span><span class="invx-step-label">Información personal</span></li>
+        <li data-step="2"><span class="invx-step-dot">2</span><span class="invx-step-label">Domicilio</span></li>
+        <li data-step="3"><span class="invx-step-dot">3</span><span class="invx-step-label">Validación crediticia</span></li>
+        <li data-step="4"><span class="invx-step-dot">4</span><span class="invx-step-label">Confirmación</span></li>
+      </ol>
+
+      <p class="invx-notice" id="mode-notice" hidden></p>
+
+      <!-- Pantalla 0: inicio (gesto de opt-in) -->
+      <section class="invx-screen" id="screen-start" aria-labelledby="start-title">
+        <p class="invx-greeting" id="resume-greeting" hidden></p>
+        <h2 class="invx-heading" id="start-title">¡Bienvenido!</h2>
+        <p class="invx-sub">Solicita tu tarjeta en 4 pasos.</p>
+        <p class="invx-help">Al iniciar te pediremos permiso para enviarte notificaciones web: las usamos para identificar
+          tu solicitud y, si la dejas a medias, ayudarte a retomarla. No pedimos contraseñas ni tu ubicación.</p>
+        <button type="button" class="invx-btn-primary invx-btn-wide" id="btn-start">Iniciar demo INVEX</button>
+        <div class="invx-help-box" id="perm-help" hidden></div>
+        <button type="button" class="invx-btn-secondary" id="btn-visual" hidden>Continuar en modo visual (sin envíos)</button>
+      </section>
+
+      <!-- Retoma en otro dispositivo: confirmar contacto antes de enviar eventos -->
+      <section class="invx-screen" id="screen-confirm" hidden aria-labelledby="confirm-title">
+        <h2 class="invx-heading" id="confirm-title">Confirma tus datos de contacto</h2>
+        <p class="invx-sub">Abriste tu solicitud en otro dispositivo. Confírmalos para continuar.</p>
+        <form class="invx-form" id="form-confirm" novalidate>
+          <div class="invx-grid">
+            <div class="invx-field"><label for="cf-email">*Correo electrónico</label><input id="cf-email" name="email" type="email" autocomplete="email"><p class="invx-error"></p></div>
+            <div class="invx-field"><label for="cf-phone">*Teléfono celular</label>
+              <div class="invx-phone"><select name="phoneCountry" aria-label="País del teléfono"></select><input id="cf-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national"></div>
+              <p class="invx-error"></p></div>
+          </div>
+          <div class="invx-actions"><button type="submit" class="invx-btn-primary">Continuar</button></div>
+        </form>
+      </section>
+
+      <!-- Paso 1 -->
+      <section class="invx-screen" id="screen-step1" hidden aria-labelledby="s1-title">
+        <h2 class="invx-heading" id="s1-title">¡Queremos saber de ti!</h2>
+        <p class="invx-sub">Solo te tomará unos minutos.</p>
+        <form class="invx-form" id="form-step1" novalidate>
+          <p class="invx-required-note">Los campos marcados con asterisco son obligatorios (*)</p>
+          <fieldset class="invx-part" id="s1-personal">
+            <div class="invx-grid">
+              <div class="invx-field"><label for="f-nombres">*Nombre(s)</label><input id="f-nombres" name="nombres" autocomplete="given-name"><p class="invx-error"></p></div>
+              <div class="invx-field"><label for="f-paterno">*Apellido Paterno</label><input id="f-paterno" name="paterno" autocomplete="family-name"><p class="invx-error"></p></div>
+              <div class="invx-field"><label for="f-materno">*Apellido Materno</label><input id="f-materno" name="materno"><p class="invx-error"></p></div>
+              <div class="invx-field"><label for="f-phone">*Teléfono Celular</label>
+                <div class="invx-phone"><select name="phoneCountry" aria-label="País del teléfono"></select><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national"></div>
+                <p class="invx-error"></p></div>
+              <div class="invx-field"><label for="f-email">*Correo Electrónico</label><input id="f-email" name="email" type="email" autocomplete="email"><p class="invx-error"></p></div>
+              <div class="invx-field"><label for="f-email2">*Confirmar Correo Electrónico</label><input id="f-email2" name="email2" type="email" autocomplete="off"><p class="invx-error"></p>
+                <p class="invx-ok" id="email-ok" hidden>Correo verificado. A través de este medio recibirás la información y beneficios relacionados con tu Tarjeta.</p></div>
+            </div>
+            <div class="invx-consents">
+              <label class="invx-check"><input type="checkbox" name="privacy"> *He leído y acepto el <a href="#" class="invx-link" data-noop>Aviso de Privacidad</a>.</label>
+              <label class="invx-check"><input type="checkbox" name="contact"> *Autorizo a INVEX Banco a contactarme por WhatsApp, correo electrónico, teléfono y notificaciones sobre esta solicitud.</label>
+              <p class="invx-error" id="consent-error"></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="invx-part" id="s1-curp" hidden>
+            <div class="invx-grid">
+              <div class="invx-field"><label for="f-curp">CURP</label><input id="f-curp" name="curp" maxlength="18" autocomplete="off" spellcheck="false"><p class="invx-error"></p></div>
+              <p class="invx-help">Ingresa tu CURP e incrementa tu posibilidad de aprobación. La validamos aquí mismo, sin enviarla.</p>
+            </div>
+            <h3 class="invx-subheading">Verifica tus datos y llena los campos faltantes</h3>
+            <div class="invx-grid">
+              <div class="invx-field"><label for="f-rfc">RFC (sin homoclave)</label><input id="f-rfc" name="rfc" readonly tabindex="-1"></div>
+              <div class="invx-field"><label for="f-homoclave">Homoclave (opcional)</label><input id="f-homoclave" name="homoclave" maxlength="3" autocomplete="off"></div>
+              <div class="invx-field"><label for="f-sexo">Sexo</label><input id="f-sexo" name="sexo" readonly tabindex="-1"></div>
+              <div class="invx-field"><label for="f-nacionalidad">Nacionalidad</label><input id="f-nacionalidad" name="nacionalidad" readonly tabindex="-1"></div>
+              <div class="invx-field"><label for="f-lugar">Lugar de nacimiento</label><input id="f-lugar" name="lugar" readonly tabindex="-1"></div>
+              <div class="invx-field"><label for="f-civil">*Estado civil</label>
+                <select id="f-civil" name="estadoCivil"><option value="">Selecciona…</option><option>Soltero(a)</option><option>Casado(a)</option><option>Unión libre</option><option>Divorciado(a)</option><option>Viudo(a)</option></select><p class="invx-error"></p></div>
+              <div class="invx-field"><label for="f-casa">Teléfono de casa (opcional)</label><input id="f-casa" name="telCasa" type="tel" inputmode="tel"></div>
+              <div class="invx-field"><label for="f-ocupacion">*Ocupación</label>
+                <select id="f-ocupacion" name="ocupacion"><option value="">Selecciona…</option><option>Empleado(a)</option><option>Empresario(a)</option><option>Profesionista independiente</option><option>Jubilado(a)</option><option>Estudiante</option><option>Hogar</option></select><p class="invx-error"></p></div>
+            </div>
+          </fieldset>
+          <div class="invx-actions"><button type="submit" class="invx-btn-primary" id="btn-s1">Siguiente</button></div>
+        </form>
+      </section>
+
+      <!-- Paso 2 -->
+      <section class="invx-screen" id="screen-step2" hidden aria-labelledby="s2-title">
+        <h2 class="invx-heading" id="s2-title">¡Solo unos datos más!</h2>
+        <form class="invx-form" id="form-step2" novalidate>
+          <p class="invx-required-note">Los campos marcados con asterisco son obligatorios (*)</p>
+          <div class="invx-grid">
+            <div class="invx-field"><label for="f-calle">*Calle</label><input id="f-calle" name="calle" autocomplete="address-line1"><p class="invx-error"></p></div>
+            <div class="invx-field"><label for="f-ext">*Número Exterior</label><input id="f-ext" name="numExt"><p class="invx-error"></p></div>
+            <div class="invx-field"><label for="f-int">Número Interior</label><input id="f-int" name="numInt"></div>
+            <div class="invx-field"><label for="f-cp">*Código Postal</label><input id="f-cp" name="cp" inputmode="numeric" maxlength="5" autocomplete="postal-code"><p class="invx-error"></p>
+              <p class="invx-help" id="cp-help" hidden>Código postal fuera del catálogo de la demo: captura colonia, municipio y estado.</p></div>
+            <div class="invx-field"><label for="f-colonia">*Colonia</label>
+              <select id="f-colonia" name="coloniaSel"><option value="">Selecciona…</option></select>
+              <input id="f-colonia-txt" name="coloniaTxt" hidden aria-label="Colonia"><p class="invx-error"></p></div>
+            <div class="invx-field"><label for="f-municipio">*Delegación / Municipio</label><input id="f-municipio" name="municipio" readonly tabindex="-1"><p class="invx-error"></p></div>
+            <div class="invx-field"><label for="f-estado">*Estado</label><input id="f-estado" name="estado" readonly tabindex="-1"><p class="invx-error"></p></div>
+          </div>
+          <div class="invx-radios" role="radiogroup" aria-label="Envío de la tarjeta">
+            <label class="invx-radio"><input type="radio" name="envio" value="este" checked> Enviar Tarjeta a este domicilio</label>
+            <label class="invx-radio"><input type="radio" name="envio" value="otro"> Enviar Tarjeta a otro domicilio</label>
+          </div>
+          <div class="invx-grid" id="alt-address" hidden>
+            <div class="invx-field"><label for="f-alt-calle">*Calle (envío)</label><input id="f-alt-calle" name="altCalle"><p class="invx-error"></p></div>
+            <div class="invx-field"><label for="f-alt-ext">*Número Exterior (envío)</label><input id="f-alt-ext" name="altNumExt"><p class="invx-error"></p></div>
+            <div class="invx-field"><label for="f-alt-cp">*Código Postal (envío)</label><input id="f-alt-cp" name="altCp" inputmode="numeric" maxlength="5"><p class="invx-error"></p></div>
+          </div>
+          <div class="invx-actions"><button type="submit" class="invx-btn-primary">Siguiente</button></div>
+        </form>
+      </section>
+
+      <!-- Paso 3 -->
+      <section class="invx-screen" id="screen-step3" hidden aria-labelledby="s3-title">
+        <h2 class="invx-heading" id="s3-title">¡Un paso más y terminamos!</h2>
+        <form class="invx-form" id="form-step3" novalidate>
+          <p class="invx-required-note">Los campos marcados con asterisco son obligatorios (*)</p>
+          <p class="invx-help">Para consultar tu historial en buró de crédito requerimos que pongas tu firma, ya que nos servirá como identificación.</p>
+          <p class="invx-label">*Dibuja tu Firma</p>
+          <div class="invx-signature">
+            <canvas id="signature" aria-label="Área de firma"></canvas>
+            <span class="invx-signature-hint" id="signature-hint">Firmar ✎</span>
+          </div>
+          <div class="invx-actions invx-actions-end"><button type="button" class="invx-btn-primary" id="btn-clear-signature">Borrar</button></div>
+          <p class="invx-error" id="signature-error"></p>
+          <hr class="invx-rule">
+          <label class="invx-check"><input type="checkbox" name="privacy3"> *Estoy de acuerdo con el <a href="#" class="invx-link" data-noop>Aviso de Privacidad</a>.</label>
+          <label class="invx-check"><input type="checkbox" name="buro"> *Autorizo a INVEX Banco a consultar mis antecedentes crediticios.</label>
+          <p class="invx-error" id="s3-checks-error"></p>
+          <div class="invx-actions"><button type="submit" class="invx-btn-primary">Siguiente</button></div>
+        </form>
+        <div class="invx-result" id="s3-result" hidden>
+          <div class="invx-spinner" id="s3-spinner" role="status" aria-label="Consultando"></div>
+          <p class="invx-result-text" id="s3-result-text">Estamos validando tu información…</p>
+          <button type="button" class="invx-btn-primary" id="btn-s3-continue" hidden>Continuar</button>
+        </div>
+      </section>
+
+      <!-- Paso 4 -->
+      <section class="invx-screen" id="screen-step4" hidden aria-labelledby="s4-title">
+        <h2 class="invx-heading" id="s4-title">¡Tu solicitud está lista!</h2>
+        <p class="invx-folio">Folio <strong id="folio">INVX-DEMO-000000</strong></p>
+        <p class="invx-sub">Tu tarjeta está preaprobada. Un asesor te contactará para concluir la contratación.</p>
+        <p class="invx-help">Resultado simulado para la demostración: no se consultó ningún buró de crédito.</p>
+      </section>
+
+      <div class="invx-status" id="status" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <div class="invx-modal" id="otp-modal" hidden>
+    <div class="invx-dialog" role="dialog" aria-modal="true" aria-labelledby="otp-title">
+      <p class="invx-otp-lead" id="otp-title">Enviamos un código de verificación al número:</p>
+      <p class="invx-otp-number" id="otp-number"></p>
+      <p class="invx-otp-ask">Introduce el código de verificación</p>
+      <div class="invx-otp-boxes" id="otp-boxes"></div>
+      <button type="button" class="invx-btn-primary invx-btn-wide" id="btn-otp-resend">Enviar nuevamente el código</button>
+      <p class="invx-help" id="otp-help">Comprueba tu número, por tu seguridad podrás recibir hasta 4 veces el código.</p>
+      <p class="invx-error" id="otp-error"></p>
+      <button type="button" class="invx-btn-primary" id="btn-otp-validate" disabled>Validar</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

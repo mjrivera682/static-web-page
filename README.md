@@ -214,3 +214,22 @@ botones para simular envío y clic; `&simulate-inweb=notfound|error` simula los 
   la campaña real. Las pruebas usan fixtures con esa forma, no un payload capturado.
 - **In-Web necesita opt-in previo** (ver arriba). En móviles estrechos el contenedor de 400 px se desplaza en
   horizontal porque el formulario se diseña con tamaño fijo en la consola.
+
+## Demo INVEX — Solicitud de Tarjeta de Crédito
+
+Micrositio en `demos/invex-solicitud-tdc/` que replica la solicitud de 4 pasos de INVEX (información personal,
+domicilio, validación crediticia, confirmación) y reporta cada avance a indigitall con el mismo SDK 4.18.1 y el mismo
+proyecto EU1. Es una demo aislada: reutiliza `shared/js/` por `import` sin modificarlo y tiene su propia
+configuración (`invex.config.json`, validada por `js/invex-config.js`, no por `shared/js/config.js`).
+
+- URL: `…/demos/invex-solicitud-tdc/` · panel del presentador: `?presenter=1` o `Ctrl+Shift+P` · ensayo:
+  `?mode=dry-run&presenter=1`.
+- Eventos: `invex_step_completed` (pasos 1–3), `invex_application_completed` (paso 4) e
+  `invex_application_abandoned` (botón «Simular abandono ahora» del panel). Atributos CDP existentes con
+  `Origen = demo_invex_solicitud_tdc`.
+- Retoma por paso sin backend: `?r=<token>` (sesión, paso pendiente y primer nombre; sin email ni teléfono).
+- CURP, RFC, domicilio, firma y OTP no salen del navegador. El OTP y el buró son simulados.
+- Documentación: `docs/invex-demo/EVENTS_CONTRACT.md` (contrato real), `JOURNEY_SPEC.md` (consola) y
+  `DEMO_RUNBOOK.md` (guion, plan B, caso iPhone).
+- Logo e imagen de la tarjeta: añadir `assets/logo.svg` y `assets/card.png`; mientras falten se usan placeholders.
+- Pruebas: `tests/unit/invex-*.test.mjs`.
