@@ -7,8 +7,10 @@ import { createDiagnostics } from '../../shared/js/diagnostics.js';
 import { createIdentityStore, FlowError } from '../../shared/js/lead-flow.js';
 import { createStepFlow } from '../../demos/invex-solicitud-tdc/js/step-flow.js';
 import { decodeResumeToken } from '../../demos/invex-solicitud-tdc/js/resume-token.js';
+import { selectProduct } from '../../demos/invex-solicitud-tdc/js/invex-config.js';
 
 const config = JSON.parse(readFileSync(new URL('../../demos/invex-solicitud-tdc/invex.config.json', import.meta.url), 'utf8'));
+selectProduct(config, 'TDC_HILTON_HONORS');
 const PAGE = 'https://mjrivera682.github.io/static-web-page/demos/invex-solicitud-tdc/';
 const SID = '6f1c2a9e-4b7d-4c1e-9a3f-2d5b8e7c1a04';
 const NOW = () => new Date('2026-12-02T15:00:00.000Z');
@@ -17,7 +19,10 @@ const PERSON = {
   name: 'María Pérez López', firstName: 'María', email: 'maria.demo@example.com',
   phoneE164: '+525512345678', phoneDigits: '525512345678', countryCode: '52',
 };
-const PRODUCT = { product_code: 'TDC_HILTON_HONORS', product_name: 'Tarjeta de Crédito HILTON HONORS INVEX' };
+const PRODUCT = {
+  product_code: 'TDC_HILTON_HONORS', product_name: 'Tarjeta de Crédito HILTON HONORS INVEX',
+  product_url: 'https://sitios.invex.com/solicitud-digital/tramite/paso1/oGhHx7ozavyOwzF3_LDesg/mvBTmcsHopuvikzG7zqdew/GADS_HILGEN_CON_SEARCH_GEN_PND',
+};
 const SENSITIVE = ['TOIL900415MDFRBC00', 'TOIL900415', 'Calle Falsa', '06700', 'Roma Norte', '908172'];
 
 function memoryStorage() {
@@ -91,7 +96,7 @@ test('abandonment resume_url lands on the pending step and carries no PII', asyn
   const url = new URL(r.data.resume_url);
   assert.equal(`${url.origin}${url.pathname}`, PAGE);
   assert.deepEqual([...url.searchParams.keys()], ['r']);
-  assert.deepEqual(decodeResumeToken(url.searchParams.get('r')), { sessionId: SID, pendingStep: 2, firstName: 'María' });
+  assert.deepEqual(decodeResumeToken(url.searchParams.get('r')), { sessionId: SID, pendingStep: 2, firstName: 'María', productCode: 'TDC_HILTON_HONORS' });
   assert.ok(!url.toString().includes('example.com') && !url.toString().includes('5512345678'));
 });
 
@@ -127,7 +132,7 @@ test('abandonment after step 1 → event only (CDP already holds paso_actual_inv
   const r = await flow.abandon();
   assert.deepEqual(methods(sim).slice(-2), ['sendCustomerCustomEvent', 'sendCustomerCustomEvent']);
   assert.equal(r.eventCode, 'invex_application_abandoned');
-  assert.deepEqual(Object.keys(r.data), ['application_id', 'product_code', 'product_name', 'step', 'step_name', 'next_step_name', 'resume_url']);
+  assert.deepEqual(Object.keys(r.data), ['application_id', 'product_code', 'product_name', 'product_url', 'step', 'step_name', 'next_step_name', 'resume_url']);
   assert.equal(r.data.step, 1);
   assert.equal(r.data.next_step_name, 'Domicilio');
   assert.equal(r.data.step_name, 'Información personal');
@@ -208,4 +213,21 @@ test('nothing sensitive (CURP, RFC, address, OTP) ever reaches the SDK', async (
   const otpKeys = sim.calls.filter((c) => c.args[0] !== 'invex_otp_requested')
     .flatMap((c) => c.args.filter((a) => a && typeof a === 'object').flatMap((a) => Object.keys(a)));
   assert.ok(!otpKeys.some((k) => /otp/i.test(k)), 'otp only in invex_otp_requested');
+});
+
+test("selected product (Sam's Club) drives the CDP profile, every event and the resume token", async () => {
+  const cfg = structuredClone(config);
+  selectProduct(cfg, 'TDC_SAMS_CLUB');
+  const { sim, flow } = await setup({ cfg });
+  await step1(flow);
+  const profile = sim.calls.find((c) => c.method === 'assignOrUpdateValueToCustomerFields').args[0];
+  assert.equal(profile.producto_interes_invex, "Tarjeta de Crédito SAM'S CLUB INVEX");
+  assert.equal(profile.producto_de_interes, "Tarjeta de Crédito SAM'S CLUB INVEX");
+  const step = sim.calls.find((c) => c.args[0] === 'invex_step_completed').args[1];
+  assert.equal(step.product_code, 'TDC_SAMS_CLUB');
+  assert.match(step.product_url, /^https:\/\/sitios\.invex\.com\/.+GADS_SAMS_CON_SEARCH_GEN_PND$/);
+  const r = await flow.abandon();
+  assert.equal(r.data.product_url, step.product_url);
+  const token = decodeResumeToken(new URL(r.data.resume_url).searchParams.get('r'));
+  assert.equal(token.productCode, 'TDC_SAMS_CLUB');
 });

@@ -9,8 +9,87 @@
     "pushMode": "enabled",
     "logLevel": "ERROR"
   },
-  "product": "Tarjeta de Crédito HILTON HONORS INVEX",
-  "productCode": "TDC_HILTON_HONORS",
+  "defaultProduct": "TDC_HILTON_HONORS",
+  "products": [
+    {
+      "code": "TDC_SAMS_CLUB",
+      "name": "Tarjeta de Crédito SAM'S CLUB INVEX",
+      "brand": "SAM'S CLUB",
+      "card": "sams",
+      "url": "https://sitios.invex.com/solicitud-digital/tramite/paso1/vO3yblub60NTgJnsXpVYtg/mvBTmcsHopuvikzG7zqdew/GADS_SAMS_CON_SEARCH_GEN_PND",
+      "claim": "Ahorra en cada compra en Sam's Club",
+      "benefits": [
+        {
+          "title": "Bonificación",
+          "text": "en tus compras en Sam's Club"
+        },
+        {
+          "title": "Meses sin intereses",
+          "text": "en compras participantes en Sam's Club"
+        },
+        {
+          "title": "Anualidad gratis",
+          "text": "el primer año"
+        },
+        {
+          "title": "Acumulación de beneficios",
+          "text": "por cada compra con tu tarjeta"
+        }
+      ]
+    },
+    {
+      "code": "TDC_HILTON_HONORS",
+      "name": "Tarjeta de Crédito HILTON HONORS INVEX",
+      "brand": "HILTON HONORS",
+      "card": "hilton",
+      "url": "https://sitios.invex.com/solicitud-digital/tramite/paso1/oGhHx7ozavyOwzF3_LDesg/mvBTmcsHopuvikzG7zqdew/GADS_HILGEN_CON_SEARCH_GEN_PND",
+      "claim": "Anualidad gratis el primer año",
+      "benefits": [
+        {
+          "title": "Bono de bienvenida",
+          "text": "de 20,000 puntos"
+        },
+        {
+          "title": "Bono de aniversario",
+          "text": "de 15,000 puntos"
+        },
+        {
+          "title": "3 meses sin intereses",
+          "text": "en hoteles y resorts Hilton"
+        },
+        {
+          "title": "Acumulación de puntos",
+          "text": "por cada dólar gastado"
+        }
+      ]
+    },
+    {
+      "code": "TDC_VOYAGE",
+      "name": "Tarjeta de Crédito VOYAGE INVEX",
+      "brand": "VOYAGE",
+      "card": "voyage",
+      "url": "https://sitios.invex.com/solicitud-digital/tramite/paso1/Zwcf8cXHscGi7v66BDjsyg/mvBTmcsHopuvikzG7zqdew/GADS_VY_CON_SEARCH_VIAJES_PND",
+      "claim": "Viaja más con cada compra",
+      "benefits": [
+        {
+          "title": "Puntos de viaje",
+          "text": "por cada compra"
+        },
+        {
+          "title": "Acceso a salas VIP",
+          "text": "en aeropuertos participantes"
+        },
+        {
+          "title": "Seguro de viaje",
+          "text": "al pagar con tu tarjeta"
+        },
+        {
+          "title": "Meses sin intereses",
+          "text": "en vuelos y hoteles"
+        }
+      ]
+    }
+  ],
   "origen": "demo_invex_solicitud_tdc",
   "defaultCountry": "MX",
   "events": {
@@ -18,7 +97,14 @@
     "abandoned": "invex_application_abandoned",
     "otp": "invex_otp_requested"
   },
-  "abandon": { "inactivitySeconds": 90, "onPageExit": true },
-  "otp": { "maxResends": 4 },
-  "flow": { "operationTimeoutMs": 10000 }
+  "abandon": {
+    "inactivitySeconds": 90,
+    "onPageExit": true
+  },
+  "otp": {
+    "maxResends": 4
+  },
+  "flow": {
+    "operationTimeoutMs": 10000
+  }
 }

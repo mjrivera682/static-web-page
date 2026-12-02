@@ -25,7 +25,9 @@ Variables del **perfil** (las tres): `nombre_invex`, `email_invex`, `celular_inv
 - **Entrada:** evento `invex_application_abandoned`. Filtro opcional: `Origen = demo_invex_solicitud_tdc` (perfil).
 - **Reentrada:** permitida (en la demo se repite); para ensayos, sin límite o 1 cada 5 minutos.
 - **Salida:** si llega `invex_step_completed` con `step = 4` (terminó la solicitud).
-- Variables del evento: `step_name`, `next_step_name`, `resume_url`.
+- Variables del evento: `step_name`, `next_step_name`, `resume_url`, `product_name`, `product_url`.
+- Dos enlaces en cada mensaje: **Continuar mi solicitud** → `resume_url` (retoma en la demo) y **Ver la tarjeta** →
+  `product_url` (página real del producto en sitios.invex.com, según la tarjeta que eligió).
 
 ```
 invex_application_abandoned
@@ -51,7 +53,7 @@ invex_application_abandoned
 **WhatsApp** (plantilla aprobada por Meta; pedirla con tiempo):
 «Hola {{nombre_invex}}, tu solicitud de {{producto_interes_invex}} quedó en {{next_step_name}}. Retómala donde la
 dejaste, ya guardamos tus datos.» Botones: **Continuar mi solicitud** (URL `{{resume_url}}&utm_source=indigitall&utm_medium=whatsapp&utm_campaign=invex_recovery`)
-y **Hablar con un asesor**.
+y **Ver la tarjeta** (URL `{{product_url}}`). Si la plantilla admite un tercer botón: **Hablar con un asesor**.
 
 **Llamada de voz IA** — «Hola {nombre_invex}, te llamo de INVEX. Vimos que tu solicitud de
 {producto_interes_invex} se quedó en {next_step_name}. ¿Te reenvío el enlace por WhatsApp para que la termines en dos
@@ -71,5 +73,6 @@ Cada abandono trae su propio enlace: `resume_url` lleva el paso pendiente dentro
 - **Flujo:** WhatsApp (o email) de bienvenida inmediato.
 - **WhatsApp / Email:** «¡Felicidades {nombre_invex}! Tu {producto_interes_invex} está preaprobada. Tu folio es
   {Folio}. Un asesor te contactará para concluir la contratación.»
-- Variables: `nombre_invex`, `producto_interes_invex`, `Folio` (perfil; en pantalla se muestra como `INVX-DEMO-{Folio}`).
+- Variables: `nombre_invex`, `producto_interes_invex`, `Folio` (perfil; en pantalla se muestra como `INVX-DEMO-{Folio}`)
+  y `product_url` (evento) para el botón **Conoce tu tarjeta**.
 - Este mismo evento es la salida del journey 2.

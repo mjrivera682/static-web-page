@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validateInvexConfig } from '../../demos/invex-solicitud-tdc/js/invex-config.js';
+import { validateInvexConfig, selectProduct } from '../../demos/invex-solicitud-tdc/js/invex-config.js';
 
 const base = JSON.parse(readFileSync(new URL('../../demos/invex-solicitud-tdc/invex.config.json', import.meta.url), 'utf8'));
 
@@ -50,4 +50,23 @@ test('abandon: inactivitySeconds bounded, onPageExit boolean', () => {
   c.abandon.onPageExit = 'yes';
   const p = validateInvexConfig(c).join(' | ');
   assert.ok(p.includes('abandon.inactivitySeconds') && p.includes('abandon.onPageExit'));
+});
+
+test('products: three cards with code, name and https url; defaultProduct must exist', () => {
+  assert.deepEqual(base.products.map((p) => p.code), ['TDC_SAMS_CLUB', 'TDC_HILTON_HONORS', 'TDC_VOYAGE']);
+  const c = structuredClone(base);
+  c.products[0].url = 'http://x';
+  c.products[1].code = 'hilton';
+  c.defaultProduct = 'NOPE';
+  const p = validateInvexConfig(c).join(' | ');
+  for (const s of ['products[0].url', 'products[1].code', 'defaultProduct']) assert.ok(p.includes(s), s);
+});
+
+test('selectProduct sets product, productCode and productUrl; unknown → default', () => {
+  const c = structuredClone(base);
+  assert.equal(selectProduct(c, 'TDC_VOYAGE').code, 'TDC_VOYAGE');
+  assert.equal(c.product, 'Tarjeta de Crédito VOYAGE INVEX');
+  assert.match(c.productUrl, /GADS_VY_CON_SEARCH_VIAJES_PND$/);
+  selectProduct(c, 'OTRA');
+  assert.equal(c.productCode, 'TDC_HILTON_HONORS');
 });

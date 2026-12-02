@@ -1,11 +1,13 @@
-// Resume link per step, without a backend: ?r=<base64url of {v, s, p, n}>.
+// Resume link per step, without a backend: ?r=<base64url of {v, s, p, n, k}>.
 //   v: token version (1) · s: session id (UUID) · p: pending step (1..4) · n: first name
+//   k: product code (optional; older links without it open the default product)
 // No email, phone or any other personal identifier travels in the URL.
 
 export const STEP_NAMES = Object.freeze({
   1: 'informacion_personal', 2: 'domicilio', 3: 'validacion_crediticia', 4: 'confirmacion',
 });
 const UUID_RE = /^[0-9a-f-]{16,64}$/i;
+const PRODUCT_RE = /^[A-Z0-9_]{2,40}$/;
 
 function b64urlEncode(text) {
   const bytes = new TextEncoder().encode(text);
@@ -26,21 +28,27 @@ export function safeFirstName(name) {
   return first.replace(/[^\p{L}'-]/gu, '').slice(0, 30);
 }
 
-export function encodeResumeToken({ sessionId, pendingStep, firstName }) {
+export function encodeResumeToken({ sessionId, pendingStep, firstName, productCode }) {
   if (!UUID_RE.test(String(sessionId))) throw new Error('invalid session id');
   if (![1, 2, 3, 4].includes(pendingStep)) throw new Error('pending step must be 1..4');
-  return b64urlEncode(JSON.stringify({ v: 1, s: String(sessionId), p: pendingStep, n: safeFirstName(firstName) }));
+  const o = { v: 1, s: String(sessionId), p: pendingStep, n: safeFirstName(firstName) };
+  if (productCode !== undefined && productCode !== null) {
+    if (!PRODUCT_RE.test(String(productCode))) throw new Error('invalid product code');
+    o.k = String(productCode);
+  }
+  return b64urlEncode(JSON.stringify(o));
 }
 
-/** @returns {{sessionId, pendingStep, firstName}|null} null for any malformed token */
+/** @returns {{sessionId, pendingStep, firstName, productCode}|null} null for any malformed token */
 export function decodeResumeToken(token) {
   try {
     if (!/^[A-Za-z0-9_-]{8,400}$/.test(String(token ?? ''))) return null;
     const o = JSON.parse(b64urlDecode(token));
     if (o?.v !== 1 || !UUID_RE.test(String(o.s)) || ![1, 2, 3, 4].includes(o.p)) return null;
     const keys = Object.keys(o).sort().join(',');
-    if (keys !== 'n,p,s,v') return null; // nothing else may travel in the token
-    return { sessionId: o.s, pendingStep: o.p, firstName: safeFirstName(o.n) };
+    if (keys !== 'n,p,s,v' && keys !== 'k,n,p,s,v') return null; // nothing else may travel in the token
+    if ('k' in o && !PRODUCT_RE.test(String(o.k))) return null;
+    return { sessionId: o.s, pendingStep: o.p, firstName: safeFirstName(o.n), productCode: o.k ?? null };
   } catch {
     return null;
   }

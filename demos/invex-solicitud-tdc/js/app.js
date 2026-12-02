@@ -15,7 +15,7 @@ import { COUNTRIES } from '../../../shared/js/countries.js';
 import { createGuard, generateSubmissionId } from '../../../shared/js/guard.js';
 import { createIdentityStore } from '../../../shared/js/lead-flow.js';
 import { resetCustomerSession, resetIfAppKeyChanged, permissionResetInstructions, succeeded } from '../../../shared/js/reset.js';
-import { validateInvexConfig } from './invex-config.js';
+import { validateInvexConfig, selectProduct } from './invex-config.js';
 import { createStepFlow, makeFolio, folioLabel } from './step-flow.js';
 import { decodeResumeToken } from './resume-token.js';
 import { parseCurp } from './curp.js';
@@ -93,7 +93,7 @@ async function main() {
   const workerPath = new URL('../../../indigitall/worker.min.js', import.meta.url).pathname;
   const pageUrl = `${location.origin}${location.pathname}`;
 
-  // Assets: real logo/card if present in assets/, neutral placeholders otherwise.
+  // Assets: real logo if present in assets/, neutral placeholder otherwise (card: see applyProduct).
   document.querySelectorAll('[data-asset]').forEach((holder) => {
     const img = new Image();
     img.alt = holder.dataset.alt ?? '';
@@ -101,7 +101,6 @@ async function main() {
     img.src = holder.dataset.asset;
   });
   document.querySelectorAll('[data-noop]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
-  $('#hero-product').textContent = config.product.replace(/^Tarjeta de Crédito\s*/i, '');
 
   // --- Presenter panel + diagnostics -------------------------------------------------------
   let panel;
@@ -152,7 +151,55 @@ async function main() {
     resume = { pendingStep: token.pendingStep, sameBrowser, firstName: token.firstName };
   }
   if (!session?.sessionId) session = { sessionId: generateSubmissionId(), lastStep: 0, person: null };
+  if (token?.productCode) session.productCode = token.productCode;
   store.write(KEY_SESSION, session);
+
+  // --- Product (Sam's Club, Hilton Honors, Voyage) -------------------------------------------
+  function applyProduct(code) {
+    const p = selectProduct(config, code);
+    session.productCode = p.code;
+    document.body.dataset.product = p.card;
+    const short = p.name.replace(/^Tarjeta de Crédito\s*/i, '');
+    $('#hero-product').textContent = short;
+    $('#hero-card-brand').textContent = p.brand;
+    $('#hero-claim').textContent = p.claim;
+    $('#s3-product').textContent = short;
+    $('#hero-benefits').replaceChildren(...p.benefits.map((b) => {
+      const li = document.createElement('li');
+      li.append(Object.assign(document.createElement('strong'), { textContent: b.title }), ` ${b.text}.`);
+      return li;
+    }));
+    $('#s3-perks').replaceChildren(...['Validación crediticia aprobada', p.claim, `${p.benefits[0].title} ${p.benefits[0].text}`]
+      .map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+    // Real card image if assets/card-<slug>.png exists; styled placeholder otherwise.
+    const card = $('#hero-card');
+    card.classList.remove('invx-has-asset');
+    card.querySelector('img')?.remove();
+    const img = new Image();
+    img.alt = p.name;
+    img.onload = () => { if (config.productCode === p.code) { card.appendChild(img); card.classList.add('invx-has-asset'); } };
+    img.src = `assets/card-${p.card}.png`;
+    document.querySelectorAll('#product-options input').forEach((i) => { i.checked = i.value === p.code; });
+    return p;
+  }
+  config.products.forEach((p) => {
+    const label = document.createElement('label');
+    label.className = 'invx-product-option';
+    label.dataset.card = p.card;
+    const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'product', value: p.code });
+    label.append(input,
+      Object.assign(document.createElement('span'), { className: 'invx-product-name', textContent: p.brand }),
+      Object.assign(document.createElement('span'), { className: 'invx-product-claim', textContent: p.claim }));
+    $('#product-options').appendChild(label);
+    input.addEventListener('change', () => {
+      applyProduct(p.code);
+      store.write(KEY_SESSION, session);
+      diag.info(`Producto: ${p.code}`);
+    });
+  });
+  applyProduct(session.productCode ?? config.defaultProduct);
+  // The card is chosen once: hidden when resuming or when the application is already under way.
+  $('#product-picker').hidden = Boolean(token) || (session.lastStep ?? 0) >= 1;
 
   const flow = createStepFlow({ config, client, diag, identityStore, sessionId: session.sessionId, pageUrl, simulated: dryRun });
   flow.restore({ person: session.person, lastStep: session.lastStep });

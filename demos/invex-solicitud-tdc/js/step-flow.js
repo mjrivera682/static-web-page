@@ -52,7 +52,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
   let lastStep = 0;
 
   const resumeUrl = (pendingStep) => buildResumeUrl(pageUrl, encodeResumeToken({
-    sessionId, pendingStep: Math.min(Math.max(pendingStep, 1), 4), firstName: person?.firstName,
+    sessionId, pendingStep: Math.min(Math.max(pendingStep, 1), 4), firstName: person?.firstName, productCode: config.productCode,
   }));
 
   /** Event payloads: lean, per event (schemas in docs/invex-demo/EVENTS_CONTRACT.md). */
@@ -62,6 +62,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
       application_id: sessionId,
       product_code: config.productCode,
       product_name: config.product,
+      product_url: config.productUrl,
       step,
       step_name: STEP_LABELS[step] ?? null,
     };

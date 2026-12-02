@@ -14,23 +14,18 @@
     <aside class="invx-hero" aria-label="Producto">
       <div class="invx-logo" data-asset="assets/logo.svg" data-alt="INVEX Banco"><span class="invx-logo-text">invex</span><span class="invx-logo-sub">Banco</span></div>
       <div class="invx-hero-product">
-        <div class="invx-card" data-asset="assets/card.png" data-alt="Tarjeta de crédito">
-          <span class="invx-card-brand">HILTON HONORS</span>
+        <div class="invx-card" id="hero-card" data-alt="Tarjeta de crédito">
+          <span class="invx-card-brand" id="hero-card-brand">HILTON HONORS</span>
           <span class="invx-card-chip" aria-hidden="true"></span>
           <span class="invx-card-bank">invex</span>
         </div>
         <div class="invx-hero-copy">
           <p class="invx-hero-kicker">Tarjeta de Crédito</p>
           <p class="invx-hero-name" id="hero-product">HILTON HONORS INVEX</p>
-          <p class="invx-hero-claim">Anualidad<sup>1</sup> gratis el primer año</p>
+          <p class="invx-hero-claim" id="hero-claim">Anualidad gratis el primer año</p>
         </div>
       </div>
-      <ul class="invx-benefits">
-        <li><strong>Bono de bienvenida</strong> de 20,000 puntos<sup>2</sup>.</li>
-        <li><strong>Bono de aniversario</strong> de 15,000 puntos<sup>3</sup>.</li>
-        <li><strong>3 meses sin intereses</strong> en hoteles y resorts Hilton<sup>4</sup>.</li>
-        <li><strong>Acumulación de puntos</strong> por cada dólar gastado<sup>5</sup>.</li>
-      </ul>
+      <ul class="invx-benefits" id="hero-benefits"></ul>
       <p class="invx-hero-legal">Beneficios ilustrativos para la demostración.</p>
     </aside>
 
@@ -50,6 +45,10 @@
         <p class="invx-greeting" id="resume-greeting" hidden></p>
         <h2 class="invx-heading" id="start-title">¡Bienvenido!</h2>
         <p class="invx-sub">Solicita tu tarjeta en 4 pasos.</p>
+        <fieldset class="invx-products" id="product-picker">
+          <legend class="invx-label">¿Qué tarjeta quieres solicitar?</legend>
+          <div class="invx-product-options" id="product-options"></div>
+        </fieldset>
         <p class="invx-help">Al iniciar te pediremos permiso para enviarte notificaciones web: las usamos para identificar
           tu solicitud y, si la dejas a medias, ayudarte a retomarla. No pedimos contraseñas ni tu ubicación.</p>
         <button type="button" class="invx-btn-primary invx-btn-wide" id="btn-start">Iniciar demo INVEX</button>
@@ -181,11 +180,9 @@
           <span class="invx-result-icon" id="s3-icon" aria-hidden="true" hidden>✓</span>
           <p class="invx-result-text" id="s3-result-text">Estamos validando tu información…</p>
           <div class="invx-result-card" id="s3-card" hidden>
-            <p class="invx-result-product">Tarjeta de Crédito <strong>HILTON HONORS INVEX</strong></p>
-            <ul class="invx-result-list">
+            <p class="invx-result-product">Tarjeta de Crédito <strong id="s3-product">HILTON HONORS INVEX</strong></p>
+            <ul class="invx-result-list" id="s3-perks">
               <li>Validación crediticia aprobada</li>
-              <li>Anualidad gratis el primer año</li>
-              <li>Bono de bienvenida de 20,000 puntos</li>
             </ul>
             <p class="invx-help">Último paso: confirma tu solicitud para obtener tu folio.</p>
           </div>

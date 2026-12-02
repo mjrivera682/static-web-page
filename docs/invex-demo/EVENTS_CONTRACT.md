@@ -13,6 +13,20 @@ eventos solo marcan los momentos que arrancan los tres journeys (ver `JOURNEY_SP
 
 En cada paso se escribe primero el CDP y después se envía el evento, así el journey siempre lee el perfil al día.
 
+## 0. Producto (lo elige la clienta al iniciar)
+
+En la pantalla de inicio la clienta elige la tarjeta. El producto viaja en el perfil (`producto_de_interes`,
+`producto_interes_invex`), en los eventos (`product_code`, `product_name`, `product_url`) y en el enlace de retoma
+(`k` del token), así que la retoma abre la misma tarjeta. Una vez completado el paso 1, la tarjeta ya no se puede cambiar.
+
+| `product_code` | `product_name` | `product_url` (sitio real de INVEX) |
+|---|---|---|
+| `TDC_SAMS_CLUB` | Tarjeta de Crédito SAM'S CLUB INVEX | `https://sitios.invex.com/solicitud-digital/tramite/paso1/vO3yblub60NTgJnsXpVYtg/mvBTmcsHopuvikzG7zqdew/GADS_SAMS_CON_SEARCH_GEN_PND` |
+| `TDC_HILTON_HONORS` | Tarjeta de Crédito HILTON HONORS INVEX | `https://sitios.invex.com/solicitud-digital/tramite/paso1/oGhHx7ozavyOwzF3_LDesg/mvBTmcsHopuvikzG7zqdew/GADS_HILGEN_CON_SEARCH_GEN_PND` |
+| `TDC_VOYAGE` | Tarjeta de Crédito VOYAGE INVEX | `https://sitios.invex.com/solicitud-digital/tramite/paso1/Zwcf8cXHscGi7v66BDjsyg/mvBTmcsHopuvikzG7zqdew/GADS_VY_CON_SEARCH_VIAJES_PND` |
+
+Catálogo en `invex.config.json` → `products` (por defecto: `defaultProduct`, Hilton).
+
 ## 1. Secuencia
 
 | Momento | Llamadas al SDK (en orden; cada una espera su callback) |
@@ -86,10 +100,11 @@ Retención sugerida: 30 días. Todos los campos se envían siempre: se pueden ma
 | `application_id` | Text |
 | `product_code` | Text |
 | `product_name` | Text |
+| `product_url` | Text (**nuevo**) |
 | `step` | Number |
 | `step_name` | Text |
 
-`{"application_id":"6f1c…","product_code":"TDC_HILTON_HONORS","product_name":"Tarjeta de Crédito HILTON HONORS INVEX","step":4,"step_name":"Confirmación"}`
+`{"application_id":"6f1c…","product_code":"TDC_HILTON_HONORS","product_name":"Tarjeta de Crédito HILTON HONORS INVEX","product_url":"https://sitios.invex.com/…/GADS_HILGEN_CON_SEARCH_GEN_PND","step":4,"step_name":"Confirmación"}`
 
 **`invex_application_abandoned`** (journey de recuperación)
 
@@ -99,16 +114,19 @@ Retención sugerida: 30 días. Todos los campos se envían siempre: se pueden ma
 | `step_name` | Text |
 | `next_step_name` | Text |
 | `resume_url` | Text |
+| `product_url` | Text (**nuevo**) |
+| `product_name` | Text (recomendado: el email y el WhatsApp nombran la tarjeta elegida) |
 
-(La página también envía `application_id`, `product_code` y `product_name`; si el esquema no los tiene, la consola los
-ignora.)
+(La página también envía `application_id` y `product_code`; si el esquema no los tiene, la consola los ignora.)
 
 ```json
 {
   "step": 1,
   "step_name": "Información personal",
   "next_step_name": "Domicilio",
-  "resume_url": "https://mjrivera682.github.io/static-web-page/demos/invex-solicitud-tdc/?r=eyJ2IjoxLCJzIjoiNmYxYzJhOWUtNGI3ZC00YzFlLTlhM2YtMmQ1YjhlN2MxYTA0IiwicCI6MiwibiI6Ik1hcsOtYSJ9"
+  "resume_url": "https://mjrivera682.github.io/static-web-page/demos/invex-solicitud-tdc/?r=…",
+  "product_name": "Tarjeta de Crédito HILTON HONORS INVEX",
+  "product_url": "https://sitios.invex.com/…/GADS_HILGEN_CON_SEARCH_GEN_PND"
 }
 ```
 
@@ -128,6 +146,9 @@ nacimiento, estado civil, ocupación, teléfono de casa, domicilio ni firma. El 
 verifica (`tests/unit/invex-step-flow.test.mjs`).
 
 ## 4. URL de retoma
+
+El token lleva `v`, `s` (sesión), `p` (paso pendiente), `n` (primer nombre) y `k` (código de producto). Ningún dato personal más.
+
 
 `resume_url = <página>?r=<token>` (solo en `invex_application_abandoned`; el copiado del panel usa el mismo formato), con `token = base64url({"v":1,"s":"<application_id>","p":<paso pendiente>,"n":"<primer nombre>"})`.
 El token decodificado del ejemplo es `{"v":1,"s":"6f1c2a9e-…","p":2,"n":"María"}`: sin email ni teléfono. El decodificador

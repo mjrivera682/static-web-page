@@ -282,3 +282,37 @@
 .invx-result-list { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 6px; }
 .invx-result-list li::before { content: "✓"; color: var(--invx-green-text); font-weight: 700; margin-right: 8px; }
 .invx-presenter-auto { margin: 8px 0 0; color: #b8b9c0; font-variant-numeric: tabular-nums; }
+
+/* --- Product picker (Sam's Club · Hilton Honors · Voyage) --------------------------------- */
+.invx-products { border: 0; margin: 0 0 20px; padding: 0; }
+.invx-products legend { text-align: center; width: 100%; }
+.invx-product-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.invx-product-option {
+  position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 12px 12px;
+  border: 2px solid var(--invx-line); border-radius: 10px; cursor: pointer; background: var(--invx-bg);
+  transition: border-color .15s, box-shadow .15s;
+}
+.invx-product-option::before {
+  content: ""; display: block; height: 6px; border-radius: 3px; margin-bottom: 6px;
+}
+.invx-product-option[data-card="sams"]::before { background: linear-gradient(90deg, #d9dadd, #1b2f6b); }
+.invx-product-option[data-card="hilton"]::before { background: linear-gradient(90deg, #1f2a5c, #3a4a8a); }
+.invx-product-option[data-card="voyage"]::before { background: linear-gradient(90deg, #d4d4d6, #b07a5a); }
+.invx-product-option input { position: absolute; opacity: 0; pointer-events: none; }
+.invx-product-name { font-weight: 700; color: var(--invx-plum); font-size: 15px; }
+.invx-product-claim { font-size: 13px; color: var(--invx-muted); line-height: 1.3; }
+.invx-product-option:hover { border-color: var(--invx-plum); }
+.invx-product-option:has(input:checked) { border-color: var(--invx-red); box-shadow: 0 0 0 3px rgba(176,0,47,.12); }
+.invx-product-option:has(input:focus-visible) { outline: 2px solid var(--invx-red); outline-offset: 2px; }
+@media (max-width: 520px) { .invx-product-options { grid-template-columns: 1fr; } }
+
+/* Card placeholders styled after each product (replaced by assets/card-<slug>.png when present) */
+body[data-product="hilton"] .invx-card:not(.invx-has-asset) { background: linear-gradient(150deg, #2a3670 0%, #1f2a5c 60%, #18214a 100%); }
+body[data-product="hilton"] .invx-card:not(.invx-has-asset) .invx-card-brand { color: #e9ebf3; }
+body[data-product="sams"] .invx-card:not(.invx-has-asset),
+body[data-product="voyage"] .invx-card:not(.invx-has-asset) { background: linear-gradient(135deg, #f2f2f3 0%, #c9cacd 45%, #eeeeef 70%, #b9babd 100%); }
+body[data-product="sams"] .invx-card:not(.invx-has-asset) .invx-card-brand { color: #1b2f6b; }
+body[data-product="voyage"] .invx-card:not(.invx-has-asset) .invx-card-brand { color: #a06a4c; letter-spacing: .3em; font-weight: 400; }
+body[data-product="sams"] .invx-card:not(.invx-has-asset) .invx-card-bank,
+body[data-product="voyage"] .invx-card:not(.invx-has-asset) .invx-card-bank { color: #b0002f; }
+body[data-product="voyage"] .invx-card:not(.invx-has-asset) .invx-card-bank { color: #a06a4c; }

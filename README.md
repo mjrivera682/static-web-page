@@ -224,6 +224,8 @@ configuración (`invex.config.json`, validada por `js/invex-config.js`, no por `
 
 - URL: `…/demos/invex-solicitud-tdc/` · panel del presentador: `?presenter=1` o `Ctrl+Shift+P` · ensayo:
   `?mode=dry-run&presenter=1`.
+- Al iniciar, la clienta elige la tarjeta (Sam's Club, Hilton Honors o Voyage); el producto y su `product_url` viajan
+  en el perfil, los eventos y el enlace de retoma.
 - Tres journeys: OTP por email (`invex_otp_requested`), cliente que abandona (`invex_application_abandoned`, que la
   página envía sola tras 90 s sin actividad o al salir; también desde el panel) y cliente que finaliza
   (`invex_step_completed` con `step = 4`). El estado de la solicitud se escribe antes de cada evento en campos CDP que
@@ -232,5 +234,6 @@ configuración (`invex.config.json`, validada por `js/invex-config.js`, no por `
 - CURP, RFC, domicilio, firma y OTP no salen del navegador. El OTP y el buró son simulados.
 - Documentación: `docs/invex-demo/EVENTS_CONTRACT.md` (contrato real), `JOURNEY_SPEC.md` (consola) y
   `DEMO_RUNBOOK.md` (guion, plan B, caso iPhone).
-- Logo e imagen de la tarjeta: añadir `assets/logo.svg` y `assets/card.png`; mientras falten se usan placeholders.
+- Logo e imágenes de las tarjetas: añadir `assets/logo.svg` y `assets/card-sams.png`, `assets/card-hilton.png`,
+  `assets/card-voyage.png`; mientras falten se usan placeholders con los colores de cada tarjeta.
 - Pruebas: `tests/unit/invex-*.test.mjs`.
