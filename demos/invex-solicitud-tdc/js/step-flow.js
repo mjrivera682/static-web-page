@@ -6,10 +6,12 @@
 // The state of the application lives in the CDP (existing contact fields, see CDP_FIELDS);
 // events only mark the moment and carry what the profile cannot hold (resume_url).
 //
+// Types follow the console as it is (paso_* are String, Folio is Number); no field is created.
+//
 //   Step 1 (after OTP): [unlink if another email] → link(email, PUSH) → setFields(profile + state) → invex_step_completed
 //   Steps 2-3:          setFields(state) → invex_step_completed
 //   Step 4:             setFields(state + Folio) → invex_application_completed
-//   Abandon (panel):    setFields(estatus abandonada) → invex_application_abandoned
+//   Abandon (panel):    invex_application_abandoned (paso_actual_invex already holds the pending step)
 //
 // Never sent: CURP, RFC, signature, address, OTP. Only the fields built below.
 
@@ -19,11 +21,12 @@ import { STEP_NAMES, encodeResumeToken, buildResumeUrl, safeFirstName } from './
 
 export { STEP_NAMES };
 
-/** Values of estatus_solicitud_invex. */
-export const STATUS = Object.freeze({ inProgress: 'en_curso', preapproved: 'preaprobada', abandoned: 'abandonada', completed: 'completada' });
+/** Values of estatus_solicitud_invex, as described in the console: en proceso, aceptada, rechazada. */
+export const STATUS = Object.freeze({ inProgress: 'en proceso', accepted: 'aceptada', rejected: 'rechazada' });
 
-/** Demo folio, e.g. INVX-DEMO-042317 (fictitious). */
-export const makeFolio = () => `INVX-DEMO-${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`;
+/** Demo folio: a 6-digit number (CDP field Folio is Number), shown as INVX-DEMO-<n>. */
+export const makeFolio = () => 100000 + Math.floor(Math.random() * 900000);
+export const folioLabel = (n) => `INVX-DEMO-${n}`;
 
 /**
  * @param {object} p
@@ -48,11 +51,17 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
 
   /** Event payloads: lean, per event (schemas in docs/invex-demo/EVENTS_CONTRACT.md). */
   function eventData(eventCode, step, extra = {}) {
-    const base = { session_id: sessionId, step, step_name: STEP_NAMES[step] ?? null };
+    const base = {
+      application_id: sessionId,
+      product_code: config.productCode,
+      product_name: config.product,
+      step,
+      step_name: STEP_NAMES[step] ?? null,
+    };
     if (eventCode === config.events.abandoned) {
       return { ...base, next_step_name: STEP_NAMES[step + 1] ?? null, resume_url: resumeUrl(step + 1) };
     }
-    if (eventCode === config.events.completed) return { session_id: sessionId, folio: extra.folio ?? null };
+    if (eventCode === config.events.completed) return { ...base, folio: folioLabel(extra.folio), result: 'preaprobada' };
     return base;
   }
 
@@ -136,8 +145,8 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
         email_invex: person.email,
         celular_invex: person.phoneE164,
         producto_interes_invex: config.product,
-        pasos_totales_invex: 4,
-        paso_actual_invex: 2,
+        pasos_totales_invex: '4',
+        paso_actual_invex: '2',
         estatus_solicitud_invex: STATUS.inProgress,
       };
       await writeState(fields);
@@ -150,7 +159,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     async completeStep(step) {
       if (![2, 3].includes(step)) throw new Error('completeStep is for steps 2 and 3');
       await ensureIdentity();
-      await writeState({ paso_actual_invex: step + 1, estatus_solicitud_invex: step === 3 ? STATUS.preapproved : STATUS.inProgress });
+      await writeState({ paso_actual_invex: String(step + 1), estatus_solicitud_invex: step === 3 ? STATUS.accepted : STATUS.inProgress });
       const r = await send(config.events.step, step);
       lastStep = step;
       return r;
@@ -159,7 +168,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     /** Step 4: application completed (also used by the presenter for the iPhone case). */
     async complete({ folio = makeFolio() } = {}) {
       await ensureIdentity();
-      await writeState({ paso_actual_invex: 4, estatus_solicitud_invex: STATUS.completed, Folio: folio });
+      await writeState({ paso_actual_invex: '4', estatus_solicitud_invex: STATUS.accepted, Folio: folio });
       const r = await send(config.events.completed, 4, { folio });
       lastStep = 4;
       return { ...r, folio };
@@ -171,7 +180,6 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
         throw new FlowError('abandon', Object.assign(new Error('Complete step 1 first'), { code: 'NO_IDENTITY' }));
       }
       if (lastStep >= 4) throw new FlowError('abandon', Object.assign(new Error('Application already completed'), { code: 'COMPLETED' }));
-      await writeState({ paso_actual_invex: lastStep + 1, estatus_solicitud_invex: STATUS.abandoned });
       return send(config.events.abandoned, lastStep);
     },
   };

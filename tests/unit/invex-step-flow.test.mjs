@@ -17,6 +17,7 @@ const PERSON = {
   name: 'María Pérez López', firstName: 'María', email: 'maria.demo@example.com',
   phoneE164: '+525512345678', phoneDigits: '525512345678', countryCode: '52',
 };
+const PRODUCT = { product_code: 'TDC_HILTON_HONORS', product_name: 'Tarjeta de Crédito HILTON HONORS INVEX' };
 const SENSITIVE = ['TOIL900415MDFRBC00', 'TOIL900415', 'Calle Falsa', '06700', 'Roma Norte', '908172'];
 
 function memoryStorage() {
@@ -38,7 +39,7 @@ async function setup({ simOpts = {}, cfg = config, storage = memoryStorage() } =
 const methods = (sim) => sim.calls.map((c) => c.method);
 const events = (sim) => sim.calls.filter((c) => c.method === 'sendCustomerCustomEvent');
 
-test('step 1: link(email, PUSH) → setFields (profile + application state) → lean invex_step_completed', async () => {
+test('step 1: link(email, PUSH) → setFields (existing fields, console types) → invex_step_completed with product', async () => {
   const { sim, flow } = await setup();
   await flow.completeStep1(PERSON);
   assert.deepEqual(methods(sim), ['init', 'link', 'assignOrUpdateValueToCustomerFields', 'sendCustomerCustomEvent']);
@@ -48,13 +49,13 @@ test('step 1: link(email, PUSH) → setFields (profile + application state) → 
     producto_de_interes: 'Tarjeta de Crédito HILTON HONORS INVEX', Origen: 'demo_invex_solicitud_tdc',
     nombre_invex: 'María', email_invex: 'maria.demo@example.com', celular_invex: '+525512345678',
     producto_interes_invex: 'Tarjeta de Crédito HILTON HONORS INVEX',
-    pasos_totales_invex: 4, paso_actual_invex: 2, estatus_solicitud_invex: 'en_curso',
+    pasos_totales_invex: '4', paso_actual_invex: '2', estatus_solicitud_invex: 'en proceso',
   });
   const [code, data, eventId, eventAt] = events(sim)[0].args;
   assert.equal(code, 'invex_step_completed');
   assert.match(eventId, /^[0-9a-f-]{32,36}$/);
   assert.equal(eventAt, '2026-12-02T15:00:00.000Z');
-  assert.deepEqual(data, { session_id: SID, step: 1, step_name: 'informacion_personal' });
+  assert.deepEqual(data, { application_id: SID, ...PRODUCT, step: 1, step_name: 'informacion_personal' });
   assert.equal(flow.identified, true);
 });
 
@@ -74,8 +75,8 @@ test('steps 2, 3 and completion: CDP state first, then one lean event each', asy
   await flow.completeStep1(PERSON);
   await flow.completeStep(2);
   await flow.completeStep(3);
-  const r = await flow.complete({ folio: 'INVX-DEMO-000123' });
-  assert.equal(r.folio, 'INVX-DEMO-000123');
+  const r = await flow.complete({ folio: 123456 });
+  assert.equal(r.folio, 123456);
   assert.deepEqual(methods(sim).slice(4), [
     'assignOrUpdateValueToCustomerFields', 'sendCustomerCustomEvent',
     'assignOrUpdateValueToCustomerFields', 'sendCustomerCustomEvent',
@@ -83,26 +84,25 @@ test('steps 2, 3 and completion: CDP state first, then one lean event each', asy
   ]);
   const writes = sim.calls.filter((c) => c.method === 'assignOrUpdateValueToCustomerFields').slice(1).map((c) => c.args[0]);
   assert.deepEqual(writes, [
-    { paso_actual_invex: 3, estatus_solicitud_invex: 'en_curso' },
-    { paso_actual_invex: 4, estatus_solicitud_invex: 'preaprobada' },
-    { paso_actual_invex: 4, estatus_solicitud_invex: 'completada', Folio: 'INVX-DEMO-000123' },
+    { paso_actual_invex: '3', estatus_solicitud_invex: 'en proceso' },
+    { paso_actual_invex: '4', estatus_solicitud_invex: 'aceptada' },
+    { paso_actual_invex: '4', estatus_solicitud_invex: 'aceptada', Folio: 123456 },
   ]);
   assert.deepEqual(events(sim).map((c) => [c.args[0], c.args[1]]), [
-    ['invex_step_completed', { session_id: SID, step: 1, step_name: 'informacion_personal' }],
-    ['invex_step_completed', { session_id: SID, step: 2, step_name: 'domicilio' }],
-    ['invex_step_completed', { session_id: SID, step: 3, step_name: 'validacion_crediticia' }],
-    ['invex_application_completed', { session_id: SID, folio: 'INVX-DEMO-000123' }],
+    ['invex_step_completed', { application_id: SID, ...PRODUCT, step: 1, step_name: 'informacion_personal' }],
+    ['invex_step_completed', { application_id: SID, ...PRODUCT, step: 2, step_name: 'domicilio' }],
+    ['invex_step_completed', { application_id: SID, ...PRODUCT, step: 3, step_name: 'validacion_crediticia' }],
+    ['invex_application_completed', { application_id: SID, ...PRODUCT, step: 4, step_name: 'confirmacion', folio: 'INVX-DEMO-123456', result: 'preaprobada' }],
   ]);
 });
 
-test('abandonment after step 1 → estatus abandonada in CDP, then event with resume_url', async () => {
+test('abandonment after step 1 → event only (CDP already holds paso_actual_invex 2), with product and resume_url', async () => {
   const { sim, flow } = await setup();
   await flow.completeStep1(PERSON);
   const r = await flow.abandon();
-  assert.deepEqual(methods(sim).slice(-2), ['assignOrUpdateValueToCustomerFields', 'sendCustomerCustomEvent']);
-  assert.deepEqual(sim.calls.at(-2).args[0], { paso_actual_invex: 2, estatus_solicitud_invex: 'abandonada' });
+  assert.deepEqual(methods(sim).slice(-2), ['sendCustomerCustomEvent', 'sendCustomerCustomEvent']);
   assert.equal(r.eventCode, 'invex_application_abandoned');
-  assert.deepEqual(Object.keys(r.data), ['session_id', 'step', 'step_name', 'next_step_name', 'resume_url']);
+  assert.deepEqual(Object.keys(r.data), ['application_id', 'product_code', 'product_name', 'step', 'step_name', 'next_step_name', 'resume_url']);
   assert.equal(r.data.step, 1);
   assert.equal(r.data.next_step_name, 'domicilio');
   assert.equal(decodeResumeToken(new URL(r.data.resume_url).searchParams.get('r')).pendingStep, 2);

@@ -24,6 +24,7 @@ export function validateInvexConfig(c) {
   need(['DEBUG', 'INFO', 'WARNING', 'ERROR'].includes(ind.logLevel), 'indigitall.logLevel must be DEBUG, INFO, WARNING or ERROR');
 
   need(typeof c.product === 'string' && c.product.trim().length > 0, 'product is required (also sent as producto_de_interes)');
+  need(typeof c.productCode === 'string' && /^[A-Z0-9_]+$/.test(c.productCode), 'productCode must be UPPER_SNAKE_CASE (sent in every event)');
   need(typeof c.origen === 'string' && /^[a-z0-9_]+$/.test(c.origen), 'origen must be lowercase letters, digits and _');
   need(Boolean(COUNTRIES[c.defaultCountry]), 'defaultCountry must be a supported country');
 

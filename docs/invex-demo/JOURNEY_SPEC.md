@@ -5,7 +5,8 @@ Lo que hay que configurar en indigitall para la demo. El repositorio no crea jou
 ## 1. Disparador
 
 - **Entrada:** evento `invex_application_abandoned`.
-- **Filtro:** campo de contacto `Origen = demo_invex_solicitud_tdc` (perfil CDP).
+- **Filtro:** `product_code = TDC_HILTON_HONORS` en el evento (distingue esta tarjeta de otros productos) y, si se
+  quiere, `Origen = demo_invex_solicitud_tdc` en el perfil.
 - **Reentrada:** permitir reentrada por cliente (en la demo se repite) con un límite de frecuencia razonable; para
   ensayos, sin límite o 1 por 5 minutos.
 - **Salida:** si llega `invex_application_completed` para el mismo cliente, salir del journey (condición de salida o
@@ -13,16 +14,16 @@ Lo que hay que configurar en indigitall para la demo. El repositorio no crea jou
 
 Variables:
 - **Del perfil (CDP):** `nombre_invex`, `celular_invex`, `email_invex`, `producto_interes_invex`, `paso_actual_invex`,
-  `pasos_totales_invex`, `estatus_solicitud_invex`, `Origen`.
-- **Del evento:** `step`, `step_name`, `next_step_name`, `resume_url`, `session_id`.
+  `pasos_totales_invex`, `estatus_solicitud_invex`, `Folio`, `Origen`.
+- **Del evento:** `application_id`, `product_code`, `product_name`, `step`, `step_name`, `next_step_name`, `resume_url`.
 
-Antes de cada canal, la rama "¿completó?" puede mirar `estatus_solicitud_invex = completada` en el perfil (además
-de la condición de salida por `invex_application_completed`).
+Antes de cada canal, la rama "¿completó?" puede mirar en el perfil si `Folio` tiene valor (además de la condición de
+salida por `invex_application_completed`).
 
 ## 2. Flujo
 
 ```
-invex_application_abandoned (perfil Origen = demo_invex_solicitud_tdc)
+invex_application_abandoned (product_code = TDC_HILTON_HONORS)
   → Email
   → Espera
   → ¿invex_application_completed? sí → fin
@@ -70,7 +71,7 @@ mismo campo sirve para todos los pasos. El journey solo añade los `utm_*` del c
 
 ## 5. Estado en el perfil
 
-La web escribe en el CDP el estado de la solicitud en cada paso (`paso_actual_invex`, `estatus_solicitud_invex`,
-`Folio`, ver `EVENTS_CONTRACT.md` §2): sirve para segmentar (p. ej. abandonadas en Domicilio:
-`estatus_solicitud_invex = abandonada` y `paso_actual_invex = 2`) y para las ramas del journey. La URL de retoma no
-tiene campo en el perfil: llega solo en el evento de abandono.
+La web escribe en cada paso `paso_actual_invex` (String, paso pendiente), `estatus_solicitud_invex` (`en proceso` /
+`aceptada`) y, al terminar, `Folio` (Number); ver `EVENTS_CONTRACT.md` §2. Sirve para segmentar, p. ej. quienes se
+quedaron en Domicilio: `paso_actual_invex = 2` y `Folio` vacío. La URL de retoma no tiene campo en el perfil: llega
+solo en el evento de abandono.

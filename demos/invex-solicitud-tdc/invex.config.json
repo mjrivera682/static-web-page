@@ -10,6 +10,7 @@
     "logLevel": "ERROR"
   },
   "product": "Tarjeta de Crédito HILTON HONORS INVEX",
+  "productCode": "TDC_HILTON_HONORS",
   "origen": "demo_invex_solicitud_tdc",
   "defaultCountry": "MX",
   "events": {

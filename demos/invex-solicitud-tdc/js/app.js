@@ -16,7 +16,7 @@ import { createGuard, generateSubmissionId } from '../../../shared/js/guard.js';
 import { createIdentityStore } from '../../../shared/js/lead-flow.js';
 import { resetCustomerSession, resetIfAppKeyChanged, permissionResetInstructions, succeeded } from '../../../shared/js/reset.js';
 import { validateInvexConfig } from './invex-config.js';
-import { createStepFlow, makeFolio } from './step-flow.js';
+import { createStepFlow, makeFolio, folioLabel } from './step-flow.js';
 import { decodeResumeToken } from './resume-token.js';
 import { parseCurp } from './curp.js';
 import { lookupCp, isValidCp } from './cp-catalog.js';
@@ -554,7 +554,7 @@ async function main() {
   $('#btn-s3-continue').addEventListener('click', async (e) => {
     const folio = makeFolio();
     await reportAndGo(4, () => flow.complete({ folio }), () => {
-      $('#folio').textContent = folio;
+      $('#folio').textContent = folioLabel(folio);
       show('screen-step4', 4);
       store.clear(); // completed: nothing of this application stays in the browser
     }, e.currentTarget);
