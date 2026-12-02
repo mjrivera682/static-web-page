@@ -108,7 +108,7 @@ async function main() {
   panel = createPresenterPanel(document, {
     onAbandon: () => abandon(),
     onComplete: () => presenterComplete(),
-    onPersona: (p) => fillPersona(p),
+    onPersona: (p, mine) => fillPersona(p, mine),
     onReset: () => resetSession(),
     onCopy: () => copyResumeUrl(),
   });
@@ -581,11 +581,16 @@ async function main() {
   }
   // Fills every field the demo can fill (signature always by hand). Contact data: fictitious
   // in dry-run; in live mode only typed by the presenter, because the journey contacts it.
-  function fillPersona(p) {
+  function fillPersona(p, mine) {
     const fire = (input) => input.dispatchEvent(new Event('input', { bubbles: true }));
     if (!$('#s1-personal').disabled) {
       f1.nombres.value = p.nombres; f1.paterno.value = p.paterno; f1.materno.value = p.materno;
-      if (dryRun) {
+      if (mine) {
+        // Presenter's own contact ("Mis datos", saved only in this browser): used in live mode too.
+        if (mine.phone) { f1.phoneCountry.value = 'MX'; f1.phone.value = mine.phone; }
+        if (mine.email) { f1.email.value = mine.email; f1.email2.value = mine.email; }
+        [f1.phone, f1.email, f1.email2].forEach(fire);
+      } else if (dryRun) {
         if (!f1.phone.value) { f1.phoneCountry.value = 'MX'; f1.phone.value = `555000000${PERSONAS.indexOf(p) + 1}`; }
         if (!f1.email.value) { f1.email.value = `${p.id}.demo@example.com`; f1.email2.value = f1.email.value; }
         [f1.phone, f1.email, f1.email2].forEach(fire);
@@ -604,7 +609,7 @@ async function main() {
     f3.privacy3.checked = true; f3.buro.checked = true;
     const needsContact = !$('#s1-personal').disabled && (!f1.phone.value || !f1.email.value);
     panel.setStatus(needsContact
-      ? `${p.label} cargada. Escribe en vivo tu celular y tu correo (ahí llegan los mensajes del journey); la firma siempre es a mano.`
+      ? `${p.label} cargada. Escribe tu celular y tu correo (ahí llegan los mensajes del journey) o guárdalos en «Mis datos»; la firma siempre es a mano.`
       : `${p.label} cargada en todos los pasos. La firma siempre es a mano.`);
     if (needsContact) (f1.phone.value ? f1.email : f1.phone).focus();
   }

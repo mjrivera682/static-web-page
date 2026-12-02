@@ -263,3 +263,7 @@
   .invx-curp-grid { grid-template-columns: 1fr 1fr; }
   .invx-curp-help { margin-top: 0; }
 }
+.invx-presenter-mine { margin: 0 0 8px; }
+.invx-presenter-mine summary { cursor: pointer; color: #b8b9c0; padding: 2px 0 6px; }
+.invx-presenter-mine input { display: block; width: 100%; font: inherit; padding: 6px; border-radius: 6px; border: 0; margin-bottom: 6px; }
+.invx-presenter-note { margin: 0; color: #8d8e95; font-size: 11px; }

@@ -41,6 +41,30 @@ export function createPresenterPanel(doc, h) {
   const fill = el(doc, 'button', { type: 'button', class: 'invx-btn-secondary' }, 'Rellenar');
   personaRow.append(persona, fill);
 
+  // "Mis datos": the presenter's own phone/email for "Rellenar". Stored only in this browser's
+  // localStorage (never in the repo, never sent anywhere by the panel itself).
+  const CONTACT_KEY = 'demo.invex-solicitud-tdc.presenterContact';
+  const mine = el(doc, 'details', { class: 'invx-presenter-mine' });
+  const mineSummary = el(doc, 'summary', {}, 'Mis datos para «Rellenar»');
+  const minePhone = el(doc, 'input', { type: 'tel', inputmode: 'tel', placeholder: 'Celular (10 dígitos)', 'aria-label': 'Mi celular', autocomplete: 'off' });
+  const mineEmail = el(doc, 'input', { type: 'email', placeholder: 'Correo', 'aria-label': 'Mi correo', autocomplete: 'off' });
+  const mineSave = el(doc, 'button', { type: 'button', class: 'invx-btn-secondary' }, 'Guardar');
+  const mineClear = el(doc, 'button', { type: 'button', class: 'invx-btn-secondary' }, 'Borrar');
+  const mineNote = el(doc, 'p', { class: 'invx-presenter-note' }, 'Solo se guardan en este navegador.');
+  const mineBtns = el(doc, 'div', { class: 'invx-presenter-row' });
+  mineBtns.append(mineSave, mineClear);
+  mine.append(mineSummary, minePhone, mineEmail, mineBtns, mineNote);
+  const storage = () => { try { return doc.defaultView?.localStorage ?? null; } catch { return null; } };
+  const readContact = () => {
+    try { const c = JSON.parse(storage()?.getItem(CONTACT_KEY) ?? 'null'); return c && (c.phone || c.email) ? c : null; } catch { return null; }
+  };
+  const syncMine = () => {
+    const c = readContact();
+    minePhone.value = c?.phone ?? ''; mineEmail.value = c?.email ?? '';
+    mineSummary.textContent = c ? 'Mis datos para «Rellenar» ✓' : 'Mis datos para «Rellenar»';
+  };
+  syncMine();
+
   const actions = el(doc, 'div', { class: 'invx-presenter-actions' });
   const abandon = el(doc, 'button', { type: 'button', class: 'invx-btn-primary', disabled: true }, 'Simular abandono ahora');
   const complete = el(doc, 'button', { type: 'button', class: 'invx-btn-secondary', disabled: true }, 'Marcar como completada');
@@ -53,7 +77,7 @@ export function createPresenterPanel(doc, h) {
   const logSummary = el(doc, 'summary', {}, 'Registro de llamadas (0)');
   const log = el(doc, 'ol', { class: 'invx-presenter-log' });
   logBox.append(logSummary, log);
-  box.append(head, mode, otp, personaRow, actions, status, logBox);
+  box.append(head, mode, otp, personaRow, mine, actions, status, logBox);
   doc.body.append(box, pill);
   let logCount = 0;
 
@@ -89,7 +113,17 @@ export function createPresenterPanel(doc, h) {
   pill.addEventListener('click', () => setMinimized(false));
   fill.addEventListener('click', () => {
     const p = PERSONAS.find((x) => x.id === persona.value);
-    if (p) h.onPersona?.(p);
+    if (p) h.onPersona?.(p, readContact());
+  });
+  mineSave.addEventListener('click', () => {
+    const c = { phone: minePhone.value.replace(/\D/g, ''), email: mineEmail.value.trim().toLowerCase() };
+    try { storage()?.setItem(CONTACT_KEY, JSON.stringify(c)); status.textContent = 'Tus datos se usarán al pulsar «Rellenar».'; } catch { status.textContent = 'Este navegador no permite guardar datos.'; }
+    syncMine();
+  });
+  mineClear.addEventListener('click', () => {
+    try { storage()?.removeItem(CONTACT_KEY); } catch { /* ignore */ }
+    syncMine();
+    status.textContent = 'Tus datos se borraron de este navegador.';
   });
   abandon.addEventListener('click', busy(() => h.onAbandon?.()));
   complete.addEventListener('click', busy(() => h.onComplete?.()));
