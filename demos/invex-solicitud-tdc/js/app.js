@@ -23,6 +23,7 @@ import { lookupCp, isValidCp } from './cp-catalog.js';
 import { createOtp } from './otp.js';
 import { createSignaturePad } from './signature.js';
 import { createPresenterPanel } from './presenter-panel.js';
+import { PERSONAS } from './personas.js';
 
 const SLUG = 'invex-solicitud-tdc';
 const KEY_SESSION = `demo.${SLUG}.session`;
@@ -578,15 +579,34 @@ async function main() {
       panel.setStatus(`No se envió la finalización: ${err.code}.`);
     }
   }
+  // Fills every field the demo can fill (signature always by hand). Contact data: fictitious
+  // in dry-run; in live mode only typed by the presenter, because the journey contacts it.
   function fillPersona(p) {
+    const fire = (input) => input.dispatchEvent(new Event('input', { bubbles: true }));
     if (!$('#s1-personal').disabled) {
       f1.nombres.value = p.nombres; f1.paterno.value = p.paterno; f1.materno.value = p.materno;
+      if (dryRun) {
+        if (!f1.phone.value) { f1.phoneCountry.value = 'MX'; f1.phone.value = `555000000${PERSONAS.indexOf(p) + 1}`; }
+        if (!f1.email.value) { f1.email.value = `${p.id}.demo@example.com`; f1.email2.value = f1.email.value; }
+        [f1.phone, f1.email, f1.email2].forEach(fire);
+      }
+      f1.privacy.checked = true; f1.contact.checked = true;
+      $('#consent-error').textContent = '';
     }
     f1.curp.value = p.curp;
-    f1.curp.dispatchEvent(new Event('input'));
+    fire(f1.curp);
     f1.estadoCivil.value = p.estadoCivil;
     f1.ocupacion.value = p.ocupacion;
-    panel.setStatus(`Persona ${p.label} cargada (teléfono y correo se capturan en vivo).`);
+    if (p.domicilio) {
+      f2.calle.value = p.domicilio.calle; f2.numExt.value = p.domicilio.numExt; f2.cp.value = p.domicilio.cp;
+      applyCp();
+    }
+    f3.privacy3.checked = true; f3.buro.checked = true;
+    const needsContact = !$('#s1-personal').disabled && (!f1.phone.value || !f1.email.value);
+    panel.setStatus(needsContact
+      ? `${p.label} cargada. Escribe en vivo tu celular y tu correo (ahí llegan los mensajes del journey); la firma siempre es a mano.`
+      : `${p.label} cargada en todos los pasos. La firma siempre es a mano.`);
+    if (needsContact) (f1.phone.value ? f1.email : f1.phone).focus();
   }
   async function resetSession() {
     const results = await resetCustomerSession({ client, guard, identityStore });
