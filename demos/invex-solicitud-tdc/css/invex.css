@@ -209,3 +209,48 @@
   .invx-hero-legal { display: none; }
   .invx-presenter { max-height: 42vh; }
 }
+
+/* --- UX polish --------------------------------------------------------------------------- */
+.invx-substep { text-align: center; margin: -14px 0 22px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--invx-red); }
+.invx-verified-card {
+  display: flex; gap: 12px; align-items: center; margin: 0 0 22px; padding: 12px 16px; border-radius: 10px;
+  background: #f1f8e9; border: 1px solid #c5e1a5; font-size: 14px; color: #33521a;
+}
+.invx-verified-card[hidden] { display: none; }
+.invx-verified-card strong { display: block; color: var(--invx-green-text); }
+.invx-verified-card span:not(.invx-verified-icon) { overflow-wrap: anywhere; }
+.invx-verified-icon {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--invx-green-text); color: #fff; font-weight: 700;
+}
+
+/* Presenter: minimize button, pill and collapsible log */
+.invx-presenter-min {
+  font: inherit; font-size: 18px; line-height: 1; width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+  background: #2e2f35; color: #e9e9ec; border: 1px solid #44454c;
+}
+.invx-presenter-min:hover { background: #3a3b42; }
+.invx-presenter-pill {
+  position: fixed; right: 12px; bottom: 12px; z-index: 40; display: inline-flex; gap: 8px; align-items: center;
+  font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  background: #1f2024; color: #e9e9ec; border: 1px solid #44454c; box-shadow: 0 6px 18px rgba(0,0,0,.3);
+}
+.invx-presenter-pill[hidden] { display: none; }
+.invx-presenter-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #8be08b; }
+.invx-presenter-pill-otp { color: #ffd36b; font-variant-numeric: tabular-nums; }
+.invx-presenter-pill-otp[hidden] { display: none; }
+.invx-presenter-min:focus-visible, .invx-presenter-pill:focus-visible { outline: 2px solid #ffd36b; outline-offset: 2px; }
+.invx-presenter-logbox summary { cursor: pointer; color: #b8b9c0; padding: 4px 0; }
+.invx-presenter-logbox[open] summary { margin-bottom: 4px; }
+
+/* Card placeholder until assets/card.png exists: dark premium look instead of flat grey */
+.invx-card:not(.invx-has-asset) { background: linear-gradient(135deg, #3b3a40 0%, #1d1c21 55%, #4a3542 100%); }
+.invx-card:not(.invx-has-asset) .invx-card-brand { color: #e8e3d6; }
+.invx-card:not(.invx-has-asset) .invx-card-bank { color: #f4f1ea; }
+.invx-card:not(.invx-has-asset) .invx-card-chip { background: linear-gradient(135deg, #e6cf8b, #b8974a); border-color: #a88a42; }
+.invx-title { scroll-margin-top: 36px; } /* clear the sticky demo banner */
+/* Desktop: dock the presenter over the decorative hero column so it never covers the form */
+@media (min-width: 961px) {
+  .invx-presenter, .invx-presenter-pill { right: auto; left: 12px; }
+  .invx-presenter { width: min(380px, calc(34vw - 24px)); min-width: 300px; }
+}

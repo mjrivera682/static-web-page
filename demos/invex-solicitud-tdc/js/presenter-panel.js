@@ -22,8 +22,14 @@ export function createPresenterPanel(doc, h) {
   const box = el(doc, 'aside', { class: 'invx-presenter', 'aria-label': 'Panel del presentador', hidden: true });
   const head = el(doc, 'div', { class: 'invx-presenter-head' });
   const title = el(doc, 'strong', {}, 'Panel del presentador');
-  const close = el(doc, 'button', { type: 'button', class: 'invx-btn-link', 'aria-label': 'Cerrar panel' }, '✕');
-  head.append(title, close);
+  const minimize = el(doc, 'button', { type: 'button', class: 'invx-presenter-min', 'aria-label': 'Minimizar panel', title: 'Minimizar (Ctrl+Shift+P)' }, '–');
+  head.append(title, minimize);
+
+  // Minimized state: a small pill that keeps the OTP visible and reopens the panel.
+  const pill = el(doc, 'button', { type: 'button', class: 'invx-presenter-pill', hidden: true, 'aria-label': 'Abrir panel del presentador', title: 'Abrir panel (Ctrl+Shift+P)' });
+  const pillLabel = el(doc, 'span', {}, 'Presentador');
+  const pillOtp = el(doc, 'span', { class: 'invx-presenter-pill-otp', hidden: true });
+  pill.append(pillLabel, pillOtp);
 
   const mode = el(doc, 'p', { class: 'invx-presenter-mode' });
   const otp = el(doc, 'p', { class: 'invx-presenter-otp' }, 'OTP: —');
@@ -43,9 +49,34 @@ export function createPresenterPanel(doc, h) {
   actions.append(abandon, complete, copy, reset);
 
   const status = el(doc, 'p', { class: 'invx-presenter-status', role: 'status', 'aria-live': 'polite' });
+  const logBox = el(doc, 'details', { class: 'invx-presenter-logbox' });
+  const logSummary = el(doc, 'summary', {}, 'Registro de llamadas (0)');
   const log = el(doc, 'ol', { class: 'invx-presenter-log' });
-  box.append(head, mode, otp, personaRow, actions, status, log);
-  doc.body.appendChild(box);
+  logBox.append(logSummary, log);
+  box.append(head, mode, otp, personaRow, actions, status, logBox);
+  doc.body.append(box, pill);
+  let logCount = 0;
+
+  const MIN_KEY = 'demo.invex-solicitud-tdc.presenterMinimized';
+  const readMin = () => {
+    try {
+      const v = doc.defaultView?.localStorage.getItem(MIN_KEY);
+      if (v !== null && v !== undefined) return v === '1';
+    } catch { /* storage unavailable */ }
+    return Boolean(doc.defaultView?.matchMedia?.('(max-width: 640px)').matches); // phones start minimized
+  };
+  let enabled = false;
+  let minimized = false;
+  function render() {
+    box.hidden = !enabled || minimized;
+    pill.hidden = !enabled || !minimized;
+  }
+  function setMinimized(v) {
+    minimized = v;
+    try { doc.defaultView?.localStorage.setItem(MIN_KEY, v ? '1' : '0'); } catch { /* ignore */ }
+    render();
+    (v ? pill : minimize).focus();
+  }
 
   const busy = (fn) => async () => {
     for (const b of [abandon, complete, copy, reset, fill]) b.dataset.wasDisabled = b.disabled ? '1' : '';
@@ -54,7 +85,8 @@ export function createPresenterPanel(doc, h) {
       [abandon, complete, copy, reset, fill].forEach((b) => { b.disabled = b.dataset.wasDisabled === '1'; });
     }
   };
-  close.addEventListener('click', () => { box.hidden = true; });
+  minimize.addEventListener('click', () => setMinimized(true));
+  pill.addEventListener('click', () => setMinimized(false));
   fill.addEventListener('click', () => {
     const p = PERSONAS.find((x) => x.id === persona.value);
     if (p) h.onPersona?.(p);
@@ -64,13 +96,20 @@ export function createPresenterPanel(doc, h) {
   copy.addEventListener('click', () => h.onCopy?.());
   reset.addEventListener('click', busy(() => h.onReset?.()));
   doc.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.shiftKey && (e.key === 'P' || e.key === 'p')) { e.preventDefault(); box.hidden = !box.hidden; }
+    if (e.ctrlKey && e.shiftKey && (e.key === 'P' || e.key === 'p')) {
+      e.preventDefault();
+      if (!enabled) { enabled = true; minimized = false; render(); } else setMinimized(!minimized);
+    }
   });
 
   return {
-    show() { box.hidden = false; },
+    show() { enabled = true; minimized = readMin(); render(); },
     setMode(text) { mode.textContent = text; },
-    setOtp(code, sends, max) { otp.textContent = code ? `OTP simulado: ${code} (envío ${sends}/${max})` : 'OTP: —'; },
+    setOtp(code, sends, max) {
+      otp.textContent = code ? `OTP simulado: ${code} (envío ${sends}/${max})` : 'OTP: —';
+      pillOtp.textContent = code ? `OTP ${code}` : '';
+      pillOtp.hidden = !code;
+    },
     setStatus(text) { status.textContent = text; },
     /** Enable controls according to the flow state. */
     setState({ identified, lastStep, visual }) {
@@ -88,6 +127,8 @@ export function createPresenterPanel(doc, h) {
       const body = entry.payload ?? entry.response ?? entry.error ?? entry.data;
       if (body !== undefined && body !== null) li.appendChild(el(doc, 'pre', {}, JSON.stringify(body, null, 2)));
       log.prepend(li);
+      logCount += 1;
+      logSummary.textContent = `Registro de llamadas (${logCount})`;
     },
   };
 }

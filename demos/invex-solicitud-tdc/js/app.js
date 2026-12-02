@@ -169,7 +169,7 @@ async function main() {
 
   // --- Stepper and screens -------------------------------------------------------------------
   let current = 0;
-  function show(screen, step) {
+  function show(screen, step, { scroll = true } = {}) {
     document.querySelectorAll('.invx-screen').forEach((s) => { s.hidden = s.id !== screen; });
     if (step) current = step;
     document.querySelectorAll('.invx-stepper li').forEach((li) => {
@@ -179,7 +179,8 @@ async function main() {
       li.setAttribute('aria-current', n === current ? 'step' : 'false');
     });
     // On a phone the hero sits above the form: bring the form title into view instead.
-    $('.invx-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // On first paint the page stays at the top so the product hero is seen.
+    if (scroll) $('.invx-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
     status('');
   }
   const goToStep = (n) => {
@@ -195,7 +196,7 @@ async function main() {
     $('#btn-start').textContent = 'Continuar mi solicitud';
     current = resume.pendingStep;
   }
-  show('screen-start', resume ? resume.pendingStep : 1);
+  show('screen-start', resume ? resume.pendingStep : 1, { scroll: false });
   if (resume) document.querySelectorAll('.invx-stepper li').forEach((li) => li.classList.toggle('invx-done', Number(li.dataset.step) < resume.pendingStep));
 
   // Phone country selects (MX default).
@@ -327,9 +328,18 @@ async function main() {
     };
   }
 
+  // Part 2 of step 1 replaces the contact form (already verified) instead of growing below it.
   function revealCurp() {
     $('#s1-personal').disabled = true;
+    $('#s1-personal').hidden = true;
     $('#s1-curp').hidden = false;
+    $('#s1-title').textContent = 'Completa tu perfil';
+    $('#s1-sub').textContent = 'Con estos datos mejoras tu posibilidad de aprobación.';
+    $('#s1-substep').textContent = 'Parte 2 de 2 · Datos personales';
+    const p = flow.person;
+    const contact = [p?.name, p?.phoneE164, p?.email].filter(Boolean).join(' · ');
+    $('#s1-summary-text').textContent = contact;
+    $('#s1-summary').hidden = !contact;
   }
 
   f1.curp.addEventListener('input', () => {
@@ -428,7 +438,8 @@ async function main() {
       saveSession();
       status('');
       revealCurp();
-      $('#s1-curp').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('.invx-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      f1.curp.focus({ preventScroll: true });
     } catch (err) {
       status(`No pudimos registrar tu información. Inténtalo de nuevo. ${presenterOn ? `[${err.step} · ${err.code}]` : ''}`, 'error');
     } finally {

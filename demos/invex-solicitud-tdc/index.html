@@ -75,7 +75,8 @@
       <!-- Paso 1 -->
       <section class="invx-screen" id="screen-step1" hidden aria-labelledby="s1-title">
         <h2 class="invx-heading" id="s1-title">¡Queremos saber de ti!</h2>
-        <p class="invx-sub">Solo te tomará unos minutos.</p>
+        <p class="invx-sub" id="s1-sub">Solo te tomará unos minutos.</p>
+        <p class="invx-substep" id="s1-substep">Parte 1 de 2 · Datos de contacto</p>
         <form class="invx-form" id="form-step1" novalidate>
           <p class="invx-required-note">Los campos marcados con asterisco son obligatorios (*)</p>
           <fieldset class="invx-part" id="s1-personal">
@@ -98,6 +99,11 @@
           </fieldset>
 
           <fieldset class="invx-part" id="s1-curp" hidden>
+            <div class="invx-verified-card" id="s1-summary">
+              <span class="invx-verified-icon" aria-hidden="true">✓</span>
+              <div><strong>Datos de contacto verificados</strong>
+                <span id="s1-summary-text"></span></div>
+            </div>
             <div class="invx-grid">
               <div class="invx-field"><label for="f-curp">CURP</label><input id="f-curp" name="curp" maxlength="18" autocomplete="off" spellcheck="false"><p class="invx-error"></p></div>
               <p class="invx-help">Ingresa tu CURP e incrementa tu posibilidad de aprobación. La validamos aquí mismo, sin enviarla.</p>
