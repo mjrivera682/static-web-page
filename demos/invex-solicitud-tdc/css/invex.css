@@ -281,3 +281,4 @@
 .invx-result-product { margin: 0 0 10px; color: var(--invx-plum); font-size: 17px; }
 .invx-result-list { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 6px; }
 .invx-result-list li::before { content: "✓"; color: var(--invx-green-text); font-weight: 700; margin-right: 8px; }
+.invx-presenter-auto { margin: 8px 0 0; color: #b8b9c0; font-variant-numeric: tabular-nums; }

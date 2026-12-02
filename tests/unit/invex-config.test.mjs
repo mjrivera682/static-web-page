@@ -43,3 +43,11 @@ test('appKey must be a UUID; urlDeviceApi null or https …/v1', () => {
   const p = validateInvexConfig(c).join(' | ');
   assert.ok(p.includes('appKey') && p.includes('urlDeviceApi'));
 });
+
+test('abandon: inactivitySeconds bounded, onPageExit boolean', () => {
+  const c = structuredClone(base);
+  c.abandon.inactivitySeconds = 5;
+  c.abandon.onPageExit = 'yes';
+  const p = validateInvexConfig(c).join(' | ');
+  assert.ok(p.includes('abandon.inactivitySeconds') && p.includes('abandon.onPageExit'));
+});

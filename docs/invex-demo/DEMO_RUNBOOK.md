@@ -22,13 +22,17 @@ Presentador: añadir `?presenter=1` (o `Ctrl+Shift+P`). Ensayo sin envíos: `?mo
 | 2 | Directora | «Iniciar demo INVEX» → **Permitir** notificaciones | Paso 1 activo |
 | 3 | Directora | Nombre, apellidos, **su celular y su correo** (dos veces), acepta aviso y autorización de contacto | «Correo verificado…» en verde |
 | 4 | Directora | «Siguiente» → introduce el OTP que el presentador lee en el panel | Bloque CURP. En el panel: `identify → setFields (perfil + paso_actual_invex 2) → invex_step_completed (paso 1)` |
-| 5 | Presentador | Explica: «ya está en la CDP; ahora se va» → **«Simular abandono ahora»** | Panel: «Abandono enviado: paso 1 → retomar en domicilio» |
+| 5 | Presentador | Explica: «ya está en la CDP; ahora se va» → **«Simular abandono ahora»** (o dejar la página 90 s sin tocar, o cerrarla) | Panel: «Abandono enviado: paso 1 → retomar en domicilio» |
 | 6 | — | Esperar las etapas del journey | Email (≈1 min) → WhatsApp → llamada de voz IA («te quedaste en domicilio») → push |
 | 7 | Directora | Abre «Continuar mi solicitud» del WhatsApp en su celular | «Hola {nombre}, retomemos donde te quedaste», paso 1 en ✓, pide opt-in y confirmar correo, aterriza en **Domicilio** |
 | 8 | Directora | Termina los pasos 2 y 3 (CP del catálogo, p. ej. 06700) y firma | «Preaprobada» → folio `INVX-DEMO-…` → `invex_step_completed` paso 4 (sale del journey) |
 
 Punto de conversación: el consentimiento de contacto se pidió en el **paso 1** (en el formulario real está en el
 paso 3) porque sin él no hay base legal para contactar a quien abandona.
+
+Abandono automático: tras el paso 1, la página envía el abandono sola si pasan 90 s sin actividad o si se cierra /
+se sale con «atrás» (una vez por paso; la cuenta atrás se ve en el panel). Durante la explicación, mover el ratón o
+hacer scroll basta para que no salte antes de tiempo.
 
 ## 3. Plan B
 

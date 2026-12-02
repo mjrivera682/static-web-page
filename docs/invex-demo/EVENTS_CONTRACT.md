@@ -14,13 +14,21 @@ En cada paso se escribe primero el CDP y después se envía el evento, así el j
 | Paso 2 | `assignOrUpdateValueToCustomerFields(estado)` → `invex_step_completed` |
 | Paso 3 | `assignOrUpdateValueToCustomerFields(estado)` → `invex_step_completed` |
 | Paso 4 | `assignOrUpdateValueToCustomerFields(estado + Folio)` → `invex_step_completed` con `step: 4` (solicitud completada) |
-| Panel: «Simular abandono ahora» | `invex_application_abandoned` (el perfil ya tiene `paso_actual_invex` = paso pendiente) |
+| **Abandono** (automático o desde el panel) | `invex_application_abandoned` (el perfil ya tiene `paso_actual_invex` = paso pendiente) |
 | Panel: «Marcar como completada» | igual que el paso 4 (caso iPhone) |
 
 - Si una llamada falla o no responde en `flow.operationTimeoutMs` (10 s), no se ejecuta la siguiente y la UI no avanza
   ni muestra éxito. Reintentar el mismo envío reutiliza el mismo `eventId`.
 - Retoma en el mismo navegador o en otro dispositivo: antes de la siguiente escritura se vuelve a ejecutar `link(email, PUSH)`.
-- El abandono no se envía sin identidad (paso 1 completo) ni después de completar la solicitud.
+- **Cuándo se envía el abandono** (lo envía la página; el journey no lo detecta por sí mismo), con el paso 1
+  completo y la solicitud sin terminar, **una sola vez por paso pendiente**:
+  - **Inactividad:** `abandon.inactivitySeconds` (90 s) sin tocar, escribir ni hacer scroll en la página. El panel del
+    presentador muestra la cuenta atrás.
+  - **Salida:** al cerrar la pestaña, recargar o salir con «atrás» (`pagehide`, `abandon.onPageExit`). Es *best
+    effort*: al cerrar, el navegador puede cortar el envío; la inactividad cubre la pestaña que se queda abierta.
+  - **Panel:** «Simular abandono ahora», para lanzarlo en el momento exacto de la demo.
+  - Si el cliente sigue y completa el siguiente paso, la detección se rearma para ese paso. No se envía sin identidad,
+    después de completar la solicitud ni en modo visual.
 - El bloque CURP pertenece al paso 1 pero es **local**.
 
 ## 2. Campos CDP (los que ya existen, con su tipo actual en la consola; no se crea ni se cambia ninguno)

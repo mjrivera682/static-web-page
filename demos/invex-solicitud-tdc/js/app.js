@@ -24,6 +24,7 @@ import { createOtp } from './otp.js';
 import { createSignaturePad } from './signature.js';
 import { createPresenterPanel } from './presenter-panel.js';
 import { PERSONAS } from './personas.js';
+import { createAbandonWatcher } from './abandon-watcher.js';
 
 const SLUG = 'invex-solicitud-tdc';
 const KEY_SESSION = `demo.${SLUG}.session`;
@@ -582,11 +583,38 @@ async function main() {
     if (visual) { panel.setStatus('Modo visual: no hay envíos.'); return; }
     try {
       const r = await flow.abandon();
+      watcher.markSent(r.data.step);
       panel.setStatus(`Abandono enviado: paso ${r.data.step} (${r.data.step_name}) → retomar en ${r.data.next_step_name}.`);
     } catch (err) {
       panel.setStatus(`No se envió el abandono: ${err.code}.`);
     }
   }
+
+  // --- Automatic abandonment (client side) -----------------------------------------------------
+  // The journey cannot detect abandonment, so the page sends it: after `abandon.inactivitySeconds`
+  // without interaction, or when the page is closed / left (best effort). Once per pending step.
+  const watcher = createAbandonWatcher({
+    inactivityMs: config.abandon.inactivitySeconds * 1000,
+    onPageExit: config.abandon.onPageExit,
+    eligibleStep: () => (!visual && flow.identified && flow.lastStep >= 1 && flow.lastStep <= 3 ? flow.lastStep : null),
+    onAbandon: async (reason) => {
+      const r = await flow.abandon();
+      diag.info(`Abandono automático (${reason})`);
+      panel.setStatus(`Abandono automático (${reason}) enviado: paso ${r.data.step} (${r.data.step_name}) → retomar en ${r.data.next_step_name}.`);
+      return r;
+    },
+  });
+  for (const type of ['pointerdown', 'keydown', 'input', 'scroll', 'touchstart']) {
+    window.addEventListener(type, () => watcher.activity(), { capture: true, passive: true });
+  }
+  window.addEventListener('pagehide', () => { watcher.pageExit(); });
+  setInterval(() => {
+    watcher.tick();
+    const left = watcher.remainingMs();
+    panel.setAuto(left === null
+      ? 'Abandono automático: inactivo'
+      : `Abandono automático en ${Math.ceil(left / 1000)} s sin actividad`);
+  }, 1000);
   async function presenterComplete() {
     if (visual) { panel.setStatus('Modo visual: no hay envíos.'); return; }
     try {

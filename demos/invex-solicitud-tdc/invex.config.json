@@ -17,6 +17,7 @@
     "step": "invex_step_completed",
     "abandoned": "invex_application_abandoned"
   },
+  "abandon": { "inactivitySeconds": 90, "onPageExit": true },
   "otp": { "maxResends": 4 },
   "flow": { "operationTimeoutMs": 10000 }
 }

@@ -73,11 +73,12 @@ export function createPresenterPanel(doc, h) {
   actions.append(abandon, complete, copy, reset);
 
   const status = el(doc, 'p', { class: 'invx-presenter-status', role: 'status', 'aria-live': 'polite' });
+  const auto = el(doc, 'p', { class: 'invx-presenter-auto' }, 'Abandono automático: inactivo');
   const logBox = el(doc, 'details', { class: 'invx-presenter-logbox' });
   const logSummary = el(doc, 'summary', {}, 'Registro de llamadas (0)');
   const log = el(doc, 'ol', { class: 'invx-presenter-log' });
   logBox.append(logSummary, log);
-  box.append(head, mode, otp, personaRow, mine, actions, status, logBox);
+  box.append(head, mode, otp, personaRow, mine, actions, auto, status, logBox);
   doc.body.append(box, pill);
   let logCount = 0;
 
@@ -145,6 +146,8 @@ export function createPresenterPanel(doc, h) {
       pillOtp.hidden = !code;
     },
     setStatus(text) { status.textContent = text; },
+    /** Countdown / state of the automatic abandonment. */
+    setAuto(text) { if (auto.textContent !== text) auto.textContent = text; },
     /** Enable controls according to the flow state. */
     setState({ identified, lastStep, visual }) {
       abandon.disabled = !identified || lastStep < 1 || lastStep >= 4;

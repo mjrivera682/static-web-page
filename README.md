@@ -225,7 +225,8 @@ configuración (`invex.config.json`, validada por `js/invex-config.js`, no por `
 - URL: `…/demos/invex-solicitud-tdc/` · panel del presentador: `?presenter=1` o `Ctrl+Shift+P` · ensayo:
   `?mode=dry-run&presenter=1`.
 - Eventos: `invex_step_completed` (pasos 1–4; el 4 es la solicitud completada) e
-  `invex_application_abandoned` (botón «Simular abandono ahora» del panel), con solicitud, producto
+  `invex_application_abandoned` (la página lo envía sola tras 90 s sin actividad o al cerrarla/salir; también
+  desde el panel), con solicitud, producto
   (`product_code`) y paso. El estado de la solicitud se escribe antes de cada evento en campos CDP que ya existen, con
   sus tipos actuales (`paso_actual_invex`, `estatus_solicitud_invex`, `Folio`, `*_invex`), y
   `Origen = demo_invex_solicitud_tdc`.
