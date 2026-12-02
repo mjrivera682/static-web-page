@@ -267,3 +267,17 @@
 .invx-presenter-mine summary { cursor: pointer; color: #b8b9c0; padding: 2px 0 6px; }
 .invx-presenter-mine input { display: block; width: 100%; font: inherit; padding: 6px; border-radius: 6px; border: 0; margin-bottom: 6px; }
 .invx-presenter-note { margin: 0; color: #8d8e95; font-size: 11px; }
+/* Preapproval result */
+.invx-result-icon {
+  display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%;
+  background: var(--invx-green-text); color: #fff; font-size: 34px; font-weight: 700; margin-bottom: 10px;
+}
+.invx-result-icon[hidden] { display: none; }
+.invx-result-card {
+  max-width: 460px; margin: 18px auto 0; padding: 18px 22px; border: 1px solid var(--invx-line); border-radius: 12px;
+  text-align: left; background: #fafafb;
+}
+.invx-result-card[hidden] { display: none; }
+.invx-result-product { margin: 0 0 10px; color: var(--invx-plum); font-size: 17px; }
+.invx-result-list { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.invx-result-list li::before { content: "✓"; color: var(--invx-green-text); font-weight: 700; margin-right: 8px; }

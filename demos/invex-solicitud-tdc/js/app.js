@@ -184,6 +184,15 @@ async function main() {
     if (scroll) $('.invx-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
     status('');
   }
+  /** Stepper only: steps before n done, n active (screen unchanged). */
+  function markStep(n) {
+    document.querySelectorAll('.invx-stepper li').forEach((li) => {
+      const k = Number(li.dataset.step);
+      li.classList.toggle('invx-done', k < n);
+      li.classList.toggle('invx-active', k === n);
+      li.setAttribute('aria-current', k === n ? 'step' : 'false');
+    });
+  }
   const goToStep = (n) => {
     show(`screen-step${n}`, n);
     if (n === 1 && flow.identified) revealCurp();
@@ -527,11 +536,19 @@ async function main() {
     $('#s3-spinner').hidden = false;
     $('#s3-result-text').textContent = 'Estamos validando tu información…';
     $('#s3-result-text').classList.remove('invx-approved');
+    $('#s3-icon').hidden = true;
+    $('#s3-card').hidden = true;
+    $('#s3-title').textContent = 'Validando tu información';
     setTimeout(() => {
       $('#s3-spinner').hidden = true;
-      $('#s3-result-text').textContent = '¡Felicidades! Tu tarjeta está Preaprobada.';
+      $('#s3-icon').hidden = false;
+      $('#s3-card').hidden = false;
+      $('#s3-title').textContent = '¡Felicidades!';
+      $('#s3-result-text').textContent = 'Tu tarjeta está Preaprobada.';
       $('#s3-result-text').classList.add('invx-approved');
       $('#btn-s3-continue').hidden = false;
+      // Step 3 is done: the stepper moves on (✓ on 3, 4 active) while the result is shown.
+      markStep(4);
     }, 2500);
   }
   $('#btn-s3-continue').addEventListener('click', async (e) => {
