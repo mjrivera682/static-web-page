@@ -66,10 +66,13 @@ Catálogo en `invex.config.json` → `products` (por defecto: `defaultProduct`, 
 | `producto_interes_invex` | String | código de la tarjeta (`TDC_SAMS_CLUB`) | | | | |
 | `pasos_totales_invex` | String | `"4"` | | | | |
 | `paso_actual_invex` | String | `"1"` | `"2"` | `"3"` | `"4"` | `"4"` |
+| `step` | Number | `1` | `2` | `3` | `4` | `4` |
+| `step_name` | String | `Información personal` | `Domicilio` | `Validación crediticia` | `Confirmación` | `Confirmación` |
 | `estatus_solicitud_invex` | String | `en proceso` | `en proceso` | `en proceso` | `aceptada` | `aceptada` |
 | `Folio` | Number | | | | | `482913` |
 
-- `paso_actual_invex` es el paso **pendiente**: el mismo valor que `step` del abandono.
+- `paso_actual_invex`, `step` y `step_name` son el paso **pendiente** (donde está ahora la clienta): los mismos
+  valores que `step` / `step_name` del evento de abandono. Se actualizan en cada avance, sin eventos.
 - `estatus_solicitud_invex` usa los valores de su descripción en la consola (`en proceso`, `aceptada`, `rechazada`);
   la demo siempre preaprueba, así que `rechazada` no se usa.
 - `Folio` no se borra al empezar otra solicitud con el mismo email: los journeys no deben decidir por `Folio`, sino

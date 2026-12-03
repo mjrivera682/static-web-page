@@ -8,7 +8,7 @@
 //
 //   Contact data ("Siguiente"): [unlink if another email] → link(email, PUSH) → setFields(profile, paso 1)
 //   OTP sent / resent:          invex_otp_requested          → OTP journey (email with the code)
-//   OTP validated, steps 2-3:   setFields(paso_actual_invex, estatus)   (CDP only, no event)
+//   OTP validated, steps 2-3:   setFields(paso_actual_invex, step, step_name, estatus)   (CDP only, no event)
 //   Step 4:                     setFields(state + Folio) → invex_application_completed → finished journey
 //   Abandon (auto or panel):    invex_application_abandoned  → recovery journey
 //
@@ -91,6 +91,9 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     return { eventCode, eventId, data };
   }
 
+  /** Current (pending) step in the CDP: step (Number) + step_name (Text), same values as the abandonment event. */
+  const progress = (n) => ({ step: n, step_name: STEP_LABELS[n] });
+
   /** Writes the application state to existing CDP contact fields (always before the event). */
   async function writeState(fields) {
     await run('setFields', fields, () => client.setFields(fields));
@@ -150,6 +153,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
         producto_interes_invex: config.productCode, // code (TDC_SAMS_CLUB…) for journey conditions
         pasos_totales_invex: '4',
         paso_actual_invex: '1',
+        ...progress(1),
         estatus_solicitud_invex: STATUS.inProgress,
       });
     },
@@ -163,7 +167,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     /** OTP validated: step 1 completed (CDP only). */
     async completeStep1() {
       await ensureIdentity();
-      await writeState({ paso_actual_invex: '2', estatus_solicitud_invex: STATUS.inProgress });
+      await writeState({ paso_actual_invex: '2', ...progress(2), estatus_solicitud_invex: STATUS.inProgress });
       lastStep = 1;
     },
 
@@ -171,14 +175,14 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     async completeStep(step) {
       if (![2, 3].includes(step)) throw new Error('completeStep is for steps 2 and 3');
       await ensureIdentity();
-      await writeState({ paso_actual_invex: String(step + 1), estatus_solicitud_invex: step === 3 ? STATUS.accepted : STATUS.inProgress });
+      await writeState({ paso_actual_invex: String(step + 1), ...progress(step + 1), estatus_solicitud_invex: step === 3 ? STATUS.accepted : STATUS.inProgress });
       lastStep = step;
     },
 
     /** Step 4: application completed (also used by the presenter for the iPhone case). */
     async complete({ folio = makeFolio() } = {}) {
       await ensureIdentity();
-      await writeState({ paso_actual_invex: '4', estatus_solicitud_invex: STATUS.accepted, Folio: folio });
+      await writeState({ paso_actual_invex: '4', ...progress(4), estatus_solicitud_invex: STATUS.accepted, Folio: folio });
       const r = await send(config.events.completed, 4);
       lastStep = 4;
       return { ...r, folio };

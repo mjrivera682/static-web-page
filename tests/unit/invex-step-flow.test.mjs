@@ -56,7 +56,7 @@ test('step 1: link → profile (paso 1) → invex_otp_requested → OTP ok → p
     producto_de_interes: 'Tarjeta de Crédito HILTON HONORS INVEX', Origen: 'demo_invex_solicitud_tdc',
     nombre_invex: 'María', email_invex: 'maria.demo@example.com', celular_invex: '+525512345678',
     producto_interes_invex: 'TDC_HILTON_HONORS',
-    pasos_totales_invex: '4', paso_actual_invex: '1', estatus_solicitud_invex: 'en proceso',
+    pasos_totales_invex: '4', paso_actual_invex: '1', step: 1, step_name: 'Información personal', estatus_solicitud_invex: 'en proceso',
   });
   assert.equal(flow.lastStep, 0);
 
@@ -69,7 +69,7 @@ test('step 1: link → profile (paso 1) → invex_otp_requested → OTP ok → p
 
   await flow.completeStep1();
   assert.deepEqual(methods(sim).slice(4), ['assignOrUpdateValueToCustomerFields']);
-  assert.deepEqual(sim.calls[4].args[0], { paso_actual_invex: '2', estatus_solicitud_invex: 'en proceso' });
+  assert.deepEqual(sim.calls[4].args[0], { paso_actual_invex: '2', step: 2, step_name: 'Domicilio', estatus_solicitud_invex: 'en proceso' });
   assert.equal(flow.lastStep, 1);
 });
 
@@ -96,9 +96,9 @@ test('steps 2-3 update only the CDP; step 4 sends the single completion event', 
   ]);
   const writes = sim.calls.filter((c) => c.method === 'assignOrUpdateValueToCustomerFields').slice(2).map((c) => c.args[0]);
   assert.deepEqual(writes, [
-    { paso_actual_invex: '3', estatus_solicitud_invex: 'en proceso' },
-    { paso_actual_invex: '4', estatus_solicitud_invex: 'aceptada' },
-    { paso_actual_invex: '4', estatus_solicitud_invex: 'aceptada', Folio: 123456 },
+    { paso_actual_invex: '3', step: 3, step_name: 'Validación crediticia', estatus_solicitud_invex: 'en proceso' },
+    { paso_actual_invex: '4', step: 4, step_name: 'Confirmación', estatus_solicitud_invex: 'aceptada' },
+    { paso_actual_invex: '4', step: 4, step_name: 'Confirmación', estatus_solicitud_invex: 'aceptada', Folio: 123456 },
   ]);
   assert.deepEqual(events(sim).map((c) => [c.args[0], c.args[1]]), [
     ['invex_otp_requested', { application_id: SID, otp_code: '908172' }],

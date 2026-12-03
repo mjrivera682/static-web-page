@@ -4,7 +4,7 @@ Tres journeys, un evento cada uno. Los pasos intermedios solo actualizan el CDP.
 plantillas ni agentes: esto es lo que hay que configurar. Datos de cada evento y del perfil: `EVENTS_CONTRACT.md`.
 
 Variables del **perfil**: `nombre_invex`, `email_invex`, `celular_invex`, `producto_de_interes` (nombre de la tarjeta, para textos), `producto_interes_invex` (código, para condiciones),
-`paso_actual_invex`, `pasos_totales_invex`, `estatus_solicitud_invex`, `Folio`, `Origen`.
+`paso_actual_invex`, `step`, `step_name` (paso actual), `pasos_totales_invex`, `estatus_solicitud_invex`, `Folio`, `Origen`.
 
 ## 1. OTP por email
 
