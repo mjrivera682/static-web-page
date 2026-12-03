@@ -49,15 +49,17 @@ const events = (sim) => sim.calls.filter((c) => c.method === 'sendCustomerCustom
 test('step 1: link → profile (paso 1) → invex_otp_requested → OTP ok → paso 2 in the CDP, no event', async () => {
   const { sim, flow } = await setup();
   await flow.identifyContact(PERSON);
-  assert.deepEqual(methods(sim), ['init', 'link', 'assignOrUpdateValueToCustomerFields']);
+  assert.deepEqual(methods(sim), ['init', 'link', 'assignOrUpdateValueToCustomerFields', 'assignOrUpdateValueToCustomerFields']);
   assert.deepEqual(sim.calls[1].args, ['maria.demo@example.com', 'push']);
   assert.deepEqual(sim.calls[2].args[0], {
     name: 'María Pérez López', email: 'maria.demo@example.com', Phone: 525512345678, Country_code: 52,
     producto_de_interes: 'Tarjeta de Crédito HILTON HONORS INVEX', Origen: 'demo_invex_solicitud_tdc',
     nombre_invex: 'María', email_invex: 'maria.demo@example.com', celular_invex: '+525512345678',
     producto_interes_invex: 'TDC_HILTON_HONORS',
-    pasos_totales_invex: '4', paso_actual_invex: '1', step: 1, step_name: 'Información personal', estatus_solicitud_invex: 'en proceso',
+    pasos_totales_invex: '4', paso_actual_invex: '1', estatus_solicitud_invex: 'en proceso',
   });
+  // step / step_name: separate write, so the profile write is the same one that worked before
+  assert.deepEqual(sim.calls[3].args[0], { step: 1, step_name: 'Información personal' });
   assert.equal(flow.lastStep, 0);
 
   await flow.requestOtp('908172');
@@ -68,8 +70,9 @@ test('step 1: link → profile (paso 1) → invex_otp_requested → OTP ok → p
   assert.equal(eventAt, '2026-12-02T15:00:00.000Z');
 
   await flow.completeStep1();
-  assert.deepEqual(methods(sim).slice(4), ['assignOrUpdateValueToCustomerFields']);
-  assert.deepEqual(sim.calls[4].args[0], { paso_actual_invex: '2', step: 2, step_name: 'Domicilio', estatus_solicitud_invex: 'en proceso' });
+  assert.deepEqual(methods(sim).slice(5), ['assignOrUpdateValueToCustomerFields', 'assignOrUpdateValueToCustomerFields']);
+  assert.deepEqual(sim.calls[5].args[0], { paso_actual_invex: '2', estatus_solicitud_invex: 'en proceso' });
+  assert.deepEqual(sim.calls[6].args[0], { step: 2, step_name: 'Domicilio' });
   assert.equal(flow.lastStep, 1);
 });
 
@@ -90,15 +93,19 @@ test('steps 2-3 update only the CDP; step 4 sends the single completion event', 
   await flow.completeStep(3);
   const r = await flow.complete({ folio: 123456 });
   assert.equal(r.folio, 123456);
-  assert.deepEqual(methods(sim).slice(5), [
+  assert.deepEqual(methods(sim).slice(7), [
     'assignOrUpdateValueToCustomerFields', 'assignOrUpdateValueToCustomerFields',
-    'assignOrUpdateValueToCustomerFields', 'sendCustomerCustomEvent',
+    'assignOrUpdateValueToCustomerFields', 'assignOrUpdateValueToCustomerFields',
+    'assignOrUpdateValueToCustomerFields', 'sendCustomerCustomEvent', 'assignOrUpdateValueToCustomerFields',
   ]);
-  const writes = sim.calls.filter((c) => c.method === 'assignOrUpdateValueToCustomerFields').slice(2).map((c) => c.args[0]);
+  const writes = sim.calls.filter((c) => c.method === 'assignOrUpdateValueToCustomerFields').slice(4).map((c) => c.args[0]);
   assert.deepEqual(writes, [
-    { paso_actual_invex: '3', step: 3, step_name: 'Validación crediticia', estatus_solicitud_invex: 'en proceso' },
-    { paso_actual_invex: '4', step: 4, step_name: 'Confirmación', estatus_solicitud_invex: 'aceptada' },
-    { paso_actual_invex: '4', step: 4, step_name: 'Confirmación', estatus_solicitud_invex: 'aceptada', Folio: 123456 },
+    { paso_actual_invex: '3', estatus_solicitud_invex: 'en proceso' },
+    { step: 3, step_name: 'Validación crediticia' },
+    { paso_actual_invex: '4', estatus_solicitud_invex: 'aceptada' },
+    { step: 4, step_name: 'Confirmación' },
+    { paso_actual_invex: '4', estatus_solicitud_invex: 'aceptada', Folio: 123456 },
+    { step: 4, step_name: 'Confirmación' },
   ]);
   assert.deepEqual(events(sim).map((c) => [c.args[0], c.args[1]]), [
     ['invex_otp_requested', { application_id: SID, otp_code: '908172' }],
@@ -182,7 +189,7 @@ test('resumed page (same browser): steps re-link before writing the CDP', async 
   const { sim, flow } = await setup();
   flow.restore({ person: PERSON, lastStep: 1 });
   await flow.completeStep(2);
-  assert.deepEqual(methods(sim).slice(1), ['link', 'assignOrUpdateValueToCustomerFields']);
+  assert.deepEqual(methods(sim).slice(1), ['link', 'assignOrUpdateValueToCustomerFields', 'assignOrUpdateValueToCustomerFields']);
 });
 
 test('nothing sensitive (CURP, RFC, address, OTP) ever reaches the SDK', async () => {
@@ -216,4 +223,17 @@ test("selected product (Sam's Club) drives the CDP profile, both journey events 
   assert.equal(decodeResumeToken(new URL(r.data.resume_url).searchParams.get('r')).productCode, 'TDC_SAMS_CLUB');
   const done = await flow.complete();
   assert.equal(done.data.product_url, r.data.product_url);
+});
+
+test('step/step_name rejected by the console → profile, OTP and events still go through', async () => {
+  const { sim, flow } = await setup();
+  const real = sim.assignOrUpdateValueToCustomerFields.bind(sim);
+  sim.assignOrUpdateValueToCustomerFields = (fields, ok, err) =>
+    ('step' in fields ? err({ errorMessage: 'bad type' }) : real(fields, ok, err));
+  await step1(flow);
+  await flow.completeStep(2);
+  await flow.completeStep(3);
+  await flow.complete();
+  assert.deepEqual(events(sim).map((c) => c.args[0]), ['invex_otp_requested', 'invex_application_completed']);
+  assert.equal(flow.lastStep, 4);
 });

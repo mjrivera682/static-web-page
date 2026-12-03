@@ -8,7 +8,7 @@
 //
 //   Contact data ("Siguiente"): [unlink if another email] → link(email, PUSH) → setFields(profile, paso 1)
 //   OTP sent / resent:          invex_otp_requested          → OTP journey (email with the code)
-//   OTP validated, steps 2-3:   setFields(paso_actual_invex, step, step_name, estatus)   (CDP only, no event)
+//   OTP validated, steps 2-3:   setFields(paso_actual_invex, estatus) → setFields(step, step_name)   (CDP only)
 //   Step 4:                     setFields(state + Folio) → invex_application_completed → finished journey
 //   Abandon (auto or panel):    invex_application_abandoned  → recovery journey
 //
@@ -99,6 +99,20 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     await run('setFields', fields, () => client.setFields(fields));
   }
 
+  /**
+   * step / step_name go in their OWN write, after the state write (and after the event on step 4).
+   * Best-effort: if the console rejects them, the error shows in the debug panel but never blocks
+   * the profile write or the journey events.
+   */
+  async function writeProgress(n) {
+    const fields = progress(n);
+    try {
+      await run('setFields progress', fields, () => client.setFields(fields));
+    } catch {
+      diag.info(`step/step_name no se guardaron (paso ${n}); los eventos siguen igual`);
+    }
+  }
+
   /** Re-link in a new page of the same session (resume in the same browser). */
   async function ensureIdentity() {
     if (identified) return;
@@ -153,9 +167,9 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
         producto_interes_invex: config.productCode, // code (TDC_SAMS_CLUB…) for journey conditions
         pasos_totales_invex: '4',
         paso_actual_invex: '1',
-        ...progress(1),
         estatus_solicitud_invex: STATUS.inProgress,
       });
+      await writeProgress(1);
     },
 
     /** OTP generated (first send or resend): the OTP journey emails it to email_invex. */
@@ -167,24 +181,27 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     /** OTP validated: step 1 completed (CDP only). */
     async completeStep1() {
       await ensureIdentity();
-      await writeState({ paso_actual_invex: '2', ...progress(2), estatus_solicitud_invex: STATUS.inProgress });
+      await writeState({ paso_actual_invex: '2', estatus_solicitud_invex: STATUS.inProgress });
       lastStep = 1;
+      await writeProgress(2);
     },
 
     /** Steps 2 and 3 (CDP only). */
     async completeStep(step) {
       if (![2, 3].includes(step)) throw new Error('completeStep is for steps 2 and 3');
       await ensureIdentity();
-      await writeState({ paso_actual_invex: String(step + 1), ...progress(step + 1), estatus_solicitud_invex: step === 3 ? STATUS.accepted : STATUS.inProgress });
+      await writeState({ paso_actual_invex: String(step + 1), estatus_solicitud_invex: step === 3 ? STATUS.accepted : STATUS.inProgress });
       lastStep = step;
+      await writeProgress(step + 1);
     },
 
     /** Step 4: application completed (also used by the presenter for the iPhone case). */
     async complete({ folio = makeFolio() } = {}) {
       await ensureIdentity();
-      await writeState({ paso_actual_invex: '4', ...progress(4), estatus_solicitud_invex: STATUS.accepted, Folio: folio });
+      await writeState({ paso_actual_invex: '4', estatus_solicitud_invex: STATUS.accepted, Folio: folio });
       const r = await send(config.events.completed, 4);
       lastStep = 4;
+      await writeProgress(4);
       return { ...r, folio };
     },
 

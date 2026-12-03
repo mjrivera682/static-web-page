@@ -73,6 +73,8 @@ Catálogo en `invex.config.json` → `products` (por defecto: `defaultProduct`, 
 
 - `paso_actual_invex`, `step` y `step_name` son el paso **pendiente** (donde está ahora la clienta): los mismos
   valores que `step` / `step_name` del evento de abandono. Se actualizan en cada avance, sin eventos.
+- `step` / `step_name` van en su **propia** escritura, justo después de la del estado (en el paso 4, después del
+  evento). Si la consola las rechaza, el error queda en el panel de debug pero no frena el perfil ni los eventos.
 - `estatus_solicitud_invex` usa los valores de su descripción en la consola (`en proceso`, `aceptada`, `rechazada`);
   la demo siempre preaprueba, así que `rechazada` no se usa.
 - `Folio` no se borra al empezar otra solicitud con el mismo email: los journeys no deben decidir por `Folio`, sino
