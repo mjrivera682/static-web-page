@@ -41,8 +41,8 @@ export function validateInvexConfig(c) {
   need(Boolean(COUNTRIES[c.defaultCountry]), 'defaultCountry must be a supported country');
 
   const ev = c.events ?? {};
-  for (const k of ['otp', 'abandoned', 'completed']) need(EVENT_RE.test(ev[k] ?? ''), `events.${k} must be an event code (snake_case)`);
-  need(new Set([ev.otp, ev.abandoned, ev.completed]).size === 3, 'events must be three different codes');
+  for (const k of ['otp', 'abandoned', 'completed', 'rejected']) need(EVENT_RE.test(ev[k] ?? ''), `events.${k} must be an event code (snake_case)`);
+  need(new Set([ev.otp, ev.abandoned, ev.completed, ev.rejected]).size === 4, 'events must be four different codes');
 
   need(Number.isInteger(c.abandon?.inactivitySeconds) && c.abandon.inactivitySeconds >= 15 && c.abandon.inactivitySeconds <= 3600,
     'abandon.inactivitySeconds must be an integer 15..3600');

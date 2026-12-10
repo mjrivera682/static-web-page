@@ -16,7 +16,7 @@ import { createGuard, generateSubmissionId } from '../../../shared/js/guard.js';
 import { createIdentityStore } from '../../../shared/js/lead-flow.js';
 import { resetCustomerSession, resetIfAppKeyChanged, permissionResetInstructions, succeeded } from '../../../shared/js/reset.js';
 import { validateInvexConfig, selectProduct } from './invex-config.js';
-import { createStepFlow, makeFolio, folioLabel } from './step-flow.js';
+import { createStepFlow, makeFolio, folioLabel, STEP_LABELS } from './step-flow.js';
 import { decodeResumeToken } from './resume-token.js';
 import { parseCurp } from './curp.js';
 import { lookupCp, isValidCp } from './cp-catalog.js';
@@ -108,6 +108,7 @@ async function main() {
   panel = createPresenterPanel(document, {
     onAbandon: () => abandon(),
     onComplete: () => presenterComplete(),
+    onToggleReject: () => toggleReject(),
     onPersona: (p, mine) => fillPersona(p, mine),
     onReset: () => resetSession(),
     onCopy: () => copyResumeUrl(),
@@ -205,16 +206,21 @@ async function main() {
   flow.restore({ person: session.person, lastStep: session.lastStep });
 
   let visual = false;
+  let rejectArmed = false;   // presenter: the next step-3 submission comes back rejected
+  let rejectedShown = false; // visual mode has no flow state: remember the rejection screen here
+  const panelState = () => ({
+    identified: flow.identified, lastStep: flow.lastStep, visual, rejected: flow.rejected || rejectedShown, rejectArmed,
+  });
   const saveSession = () => {
     session.lastStep = flow.lastStep;
     session.person = flow.person;
     store.write(KEY_SESSION, session);
-    panel.setState({ identified: flow.identified, lastStep: flow.lastStep, visual });
+    panel.setState(panelState());
   };
   const saveForm = (part, values) => { formData[part] = values; store.write(KEY_FORM, formData); };
 
   panel.setMode(`${dryRun ? 'dry-run (simulador)' : 'live'} · sesión ${session.sessionId.slice(0, 8)}… · último paso ${session.lastStep}`);
-  panel.setState({ identified: false, lastStep: session.lastStep, visual });
+  panel.setState(panelState());
 
   // --- Stepper and screens -------------------------------------------------------------------
   let current = 0;
@@ -270,7 +276,7 @@ async function main() {
     n.hidden = false;
     n.textContent = `Modo visual: ${reason} La solicitud se puede recorrer, pero no se envía nada a indigitall.`;
     panel.setMode(`modo visual (${reason}) · sin envíos`);
-    panel.setState({ identified: false, lastStep: flow.lastStep, visual });
+    panel.setState(panelState());
     afterStart();
   }
 
@@ -613,8 +619,51 @@ async function main() {
     const checks = f3.privacy3.checked && f3.buro.checked;
     $('#s3-checks-error').textContent = checks ? '' : 'Acepta ambas casillas para continuar.';
     if (!sig || !checks) return;
+    // Presenter armed a rejection: closes the application instead of accepting it.
+    if (rejectArmed && flow.lastStep === 2 && !flow.rejected) {
+      await reportAndGo(3, () => flow.reject(), showRejection, e.submitter, { lastStep: 2 });
+      return;
+    }
     await reportAndGo(3, () => flow.completeStep(3), showPreapproval, e.submitter);
   });
+  /** Rejected (simulated): same spinner, then a neutral message. No reasons, no folio, no way on. */
+  function showRejection() {
+    rejectArmed = false;
+    rejectedShown = true;
+    store.clear(); // closed: nothing of this application stays in the browser
+    panel.setState(panelState());
+    panel.setStatus(visual ? 'Modo visual: rechazo sin envíos.' : `Solicitud rechazada: ${config.events.rejected} enviado.`);
+    f3.hidden = true;
+    $('#s3-result').hidden = false;
+    $('#s3-spinner').hidden = false;
+    $('#s3-result-text').hidden = false;
+    $('#s3-result-text').textContent = 'Estamos validando tu información…';
+    $('#s3-result-text').classList.remove('invx-approved');
+    $('#s3-icon').hidden = true;
+    $('#s3-card').hidden = true;
+    $('#s3-rejected').hidden = true;
+    $('#btn-s3-continue').hidden = true;
+    $('#s3-title').textContent = 'Validando tu información';
+    setTimeout(() => {
+      $('#s3-spinner').hidden = true;
+      $('#s3-result-text').hidden = true;
+      $('#s3-title').textContent = 'Gracias por tu solicitud';
+      $('#s3-rejected-brand').textContent = config.selectedProduct?.brand ?? '';
+      $('#s3-rejected').hidden = false;
+      markRejected(3);
+    }, 2500);
+  }
+  /** Stepper: steps before n done, n marked as not approved. */
+  function markRejected(n) {
+    document.querySelectorAll('.invx-stepper li').forEach((li) => {
+      const k = Number(li.dataset.step);
+      li.classList.toggle('invx-done', k < n);
+      li.classList.remove('invx-active');
+      li.classList.toggle('invx-rejected', k === n);
+      if (k === n) li.setAttribute('aria-label', `${STEP_LABELS[k]}: no aprobada`);
+      li.setAttribute('aria-current', k === n ? 'step' : 'false');
+    });
+  }
   function showPreapproval() {
     f3.hidden = true;
     $('#s3-result').hidden = false;
@@ -646,12 +695,12 @@ async function main() {
   });
 
   /** Report a step (unless visual) and move on only after confirmation. */
-  async function reportAndGo(step, report, next, button) {
+  async function reportAndGo(step, report, next, button, { lastStep = step } = {}) {
     if (button) button.disabled = true;
     try {
       if (visual) diag.info(`Modo visual: paso ${step} sin envío`);
       else { status('Guardando…'); await report(); }
-      if (visual) flow.restore({ lastStep: step });
+      if (visual) flow.restore({ lastStep });
       saveSession();
       status('');
       next();
@@ -680,7 +729,7 @@ async function main() {
   const watcher = createAbandonWatcher({
     inactivityMs: config.abandon.inactivitySeconds * 1000,
     onPageExit: config.abandon.onPageExit,
-    eligibleStep: () => (!visual && flow.identified && flow.lastStep >= 1 && flow.lastStep <= 3 ? flow.lastStep : null),
+    eligibleStep: () => (visual ? null : flow.abandonableStep()), // null once rejected
     onAbandon: async (reason) => {
       const r = await flow.abandon();
       diag.info(`Abandono automático (${reason})`);
@@ -699,6 +748,14 @@ async function main() {
       ? 'Abandono automático: inactivo'
       : `Abandono automático en ${Math.ceil(left / 1000)} s sin actividad`);
   }, 1000);
+  function toggleReject() {
+    if (flow.rejected || rejectedShown || flow.lastStep !== 2) return;
+    rejectArmed = !rejectArmed;
+    panel.setState(panelState());
+    panel.setStatus(rejectArmed
+      ? 'Rechazo armado: al enviar el paso 3 la validación saldrá rechazada.'
+      : 'Rechazo desarmado: el paso 3 seguirá el camino normal.');
+  }
   async function presenterComplete() {
     if (visual) { panel.setStatus('Modo visual: no hay envíos.'); return; }
     try {
@@ -752,7 +809,7 @@ async function main() {
     location.href = `${location.pathname}${keep.toString() ? `?${keep}` : ''}`;
   }
   async function copyResumeUrl() {
-    if (flow.lastStep < 1) return;
+    if (flow.lastStep < 1 || flow.rejected) return;
     const url = flow.resumeUrl(flow.lastStep + 1);
     try { await navigator.clipboard.writeText(url); panel.setStatus('resume_url copiada.'); } catch { panel.setStatus(url); }
   }

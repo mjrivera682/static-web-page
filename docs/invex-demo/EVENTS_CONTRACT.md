@@ -3,13 +3,15 @@
 Demo: `demos/invex-solicitud-tdc/` · SDK Web 4.18.1 · proyecto EU1 (mismo App Key que `cdp-lead-capture`).
 
 **Regla:** el avance de la solicitud vive en el **CDP** (campos de contacto que ya existen, con su tipo actual). Solo
-hay **tres eventos**, uno por journey; los pasos intermedios no generan eventos.
+hay **cuatro eventos**: tres activan journeys y el cuarto, `invex_application_rejected`, cierra la solicitud (saca del
+journey de recuperación y, opcionalmente, activa uno de cliente rechazado). Los pasos intermedios no generan eventos.
 
 | Journey | Evento | Cuándo |
 |---|---|---|
 | OTP por email | `invex_otp_requested` | Al enviar (o reenviar) el código |
 | Cliente que abandona | `invex_application_abandoned` | Inactividad, salida o botón del panel, con el OTP validado y sin terminar |
 | Cliente que finaliza | `invex_application_completed` | Al confirmar la solicitud (paso 4) |
+| Cliente rechazado (opcional) · salida del abandono | `invex_application_rejected` | Validación crediticia del paso 3 rechazada (simulada desde el panel del presentador) |
 
 ## 0. Producto (lo elige la clienta al iniciar)
 
@@ -35,6 +37,7 @@ Catálogo en `invex.config.json` → `products` (por defecto: `defaultProduct`, 
 | Paso 3 (preaprobación) | `assignOrUpdateValueToCustomerFields(paso 4, aceptada)` |
 | Paso 4 | `assignOrUpdateValueToCustomerFields(Folio)` → **`invex_application_completed`** |
 | **Abandono** (automático o desde el panel) | **`invex_application_abandoned`** (el perfil ya tiene `paso_actual_invex` = paso pendiente) |
+| Paso 3 **rechazado** (rechazo armado en el panel) | `assignOrUpdateValueToCustomerFields(paso 3, rechazada)` → **`invex_application_rejected`** → `assignOrUpdateValueToCustomerFields(step 3)` |
 
 - Si una llamada falla o no responde en `flow.operationTimeoutMs` (10 s), no se ejecuta la siguiente y la UI no avanza
   ni muestra éxito. Reintentar el mismo envío reutiliza el mismo `eventId`.
@@ -48,12 +51,17 @@ Catálogo en `invex.config.json` → `products` (por defecto: `defaultProduct`, 
   - **Panel:** «Simular abandono ahora», para lanzarlo en el momento exacto de la demo.
   - Si el cliente sigue y completa el siguiente paso, la detección se rearma para ese paso. No se envía sin OTP
     validado, después de completar la solicitud ni en modo visual.
+- **Rechazo** (estado terminal): con el rechazo armado, enviar el paso 3 **no** escribe `aceptada`. Después de
+  `invex_application_rejected` la solicitud queda cerrada: no hay abandono (ni por inactividad ni por `pagehide`), ni
+  pasos, ni «Marcar como completada»; la página limpia `sessionStorage`. «Reset sesión» abre una solicitud nueva.
+  Límite de la demo: una `resume_url` enviada **antes** del rechazo sigue abriendo la solicitud (no hay backend que
+  recuerde el rechazo).
 - El bloque CURP pertenece al paso 1 pero es **local**.
 
 ## 2. Perfil CDP (campos que ya existen; no se crea ni se cambia ninguno)
 
-| Campo | Tipo en consola | Contacto | OTP ok | Paso 2 | Paso 3 | Paso 4 |
-|---|---|---|---|---|---|---|
+| Campo | Tipo en consola | Contacto | OTP ok | Paso 2 | Paso 3 | Paso 4 | Rechazo |
+|---|---|---|---|---|---|---|---|
 | `name` | String | nombre completo | | | | |
 | `email` | String | email (también External ID) | | | | |
 | `Phone` | Number | 525512345678 | | | | |
@@ -65,18 +73,19 @@ Catálogo en `invex.config.json` → `products` (por defecto: `defaultProduct`, 
 | `celular_invex` | String | `+525512345678` | | | | |
 | `producto_interes_invex` | String | código de la tarjeta (`TDC_SAMS_CLUB`) | | | | |
 | `pasos_totales_invex` | String | `"4"` | | | | |
-| `paso_actual_invex` | String | `"1"` | `"2"` | `"3"` | `"4"` | `"4"` |
-| `step` | Number | `1` | `2` | `3` | `4` | `4` |
-| `step_name` | String | `Información personal` | `Domicilio` | `Validación crediticia` | `Confirmación` | `Confirmación` |
-| `estatus_solicitud_invex` | String | `en proceso` | `en proceso` | `en proceso` | `aceptada` | `aceptada` |
-| `Folio` | Number | | | | | `482913` |
+| `paso_actual_invex` | String | `"1"` | `"2"` | `"3"` | `"4"` | `"4"` | `"3"` |
+| `step` | Number | `1` | `2` | `3` | `4` | `4` | `3` |
+| `step_name` | String | `Información personal` | `Domicilio` | `Validación crediticia` | `Confirmación` | `Confirmación` | `Validación crediticia` |
+| `estatus_solicitud_invex` | String | `en proceso` | `en proceso` | `en proceso` | `aceptada` | `aceptada` | `rechazada` |
+| `Folio` | Number | | | | | `482913` | |
 
 - `paso_actual_invex`, `step` y `step_name` son el paso **pendiente** (donde está ahora la clienta): los mismos
   valores que `step` / `step_name` del evento de abandono. Se actualizan en cada avance, sin eventos.
 - `step` / `step_name` van en su **propia** escritura, justo después de la del estado (en el paso 4, después del
   evento). Si la consola las rechaza, el error queda en el panel de debug pero no frena el perfil ni los eventos.
-- `estatus_solicitud_invex` usa los valores de su descripción en la consola (`en proceso`, `aceptada`, `rechazada`);
-  la demo siempre preaprueba, así que `rechazada` no se usa.
+- `estatus_solicitud_invex` usa los valores de su descripción en la consola (`en proceso`, `aceptada`, `rechazada`).
+  `rechazada` solo aparece cuando el presentador simula el rechazo del paso 3; si no, la demo siempre preaprueba.
+- Las filas sin valor en «Rechazo» no cambian: el perfil conserva lo que tenía con el paso 3 pendiente.
 - `Folio` no se borra al empezar otra solicitud con el mismo email: los journeys no deben decidir por `Folio`, sino
   por el evento `invex_application_completed`.
 
@@ -123,6 +132,20 @@ si el esquema no lo incluye, la consola lo descarta y los mensajes usan solo `pr
 | `product_url` | Text |
 
 `{"step":4,"step_name":"Confirmación","product_url":"https://sitios.invex.com/…/GADS_HILGEN_CON_SEARCH_GEN_PND"}`
+
+**`invex_application_rejected`** (salida del journey de abandono · journey opcional de cliente rechazado)
+
+| Field | Type |
+|---|---|
+| `step` | Number |
+| `step_name` | Text |
+| `product_url` | Text |
+
+`{"step":3,"step_name":"Validación crediticia","product_url":"https://sitios.invex.com/…/GADS_HILGEN_CON_SEARCH_GEN_PND"}`
+
+Mismo esquema que `invex_application_completed`. **Prohibido** en este evento, en el CDP y en la URL: motivos del
+rechazo, puntuaciones, datos de buró, CURP, RFC y firma (hay una prueba que lo verifica). Sin `resume_url`: la
+solicitud está cerrada.
 
 | `step` | `step_name` | Abandono posible |
 |---|---|---|

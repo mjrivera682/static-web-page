@@ -316,3 +316,14 @@ body[data-product="voyage"] .invx-card:not(.invx-has-asset) .invx-card-brand { c
 body[data-product="sams"] .invx-card:not(.invx-has-asset) .invx-card-bank,
 body[data-product="voyage"] .invx-card:not(.invx-has-asset) .invx-card-bank { color: #b0002f; }
 body[data-product="voyage"] .invx-card:not(.invx-has-asset) .invx-card-bank { color: #a06a4c; }
+
+/* Simulated credit rejection (presenter): neutral, not an error. */
+.invx-stepper li.invx-rejected .invx-step-dot { border-color: var(--invx-muted); color: var(--invx-muted); font-size: 0; }
+.invx-stepper li.invx-rejected .invx-step-dot::before { content: "✕"; font-size: 15px; }
+.invx-stepper li.invx-rejected .invx-step-label { color: var(--invx-muted); }
+.invx-result-rejected { max-width: 440px; margin: 0 auto; }
+.invx-result-rejected .invx-result-text { color: var(--invx-text); font-weight: 500; line-height: 1.4; }
+.invx-presenter-toggle[aria-pressed="true"] { background: var(--invx-plum); border-color: var(--invx-plum); color: #fff; }
+.invx-presenter-reject-note:empty { display: none; }
+/* A display rule on a button (e.g. .invx-btn-wide) must not override [hidden] in the result area. */
+.invx-result [hidden] { display: none; }

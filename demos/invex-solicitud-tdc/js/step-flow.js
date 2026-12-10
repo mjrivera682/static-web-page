@@ -4,15 +4,18 @@
 // 120 s cooldown would block the per-step updates.
 //
 // The state of the application lives in the CDP (existing contact fields, console types:
-// paso_* String, Folio Number). Only three events, one per journey:
+// paso_* String, Folio Number). Four events: three start journeys, one closes the application:
 //
 //   Contact data ("Siguiente"): [unlink if another email] → link(email, PUSH) → setFields(profile, paso 1)
 //   OTP sent / resent:          invex_otp_requested          → OTP journey (email with the code)
 //   OTP validated, steps 2-3:   setFields(paso_actual_invex, estatus) → setFields(step, step_name)   (CDP only)
 //   Step 4:                     setFields(state + Folio) → invex_application_completed → finished journey
 //   Abandon (auto or panel):    invex_application_abandoned  → recovery journey
+//   Step 3 rejected (presenter): setFields(paso 3, rechazada) → invex_application_rejected → exits recovery
+//                                (and, optionally, a "rejected customer" journey). Terminal: no more
+//                                abandonment, steps or completion in this application.
 //
-// Completed / abandoned payload: { step, step_name, product_url } (+ resume_url on abandonment).
+// Completed / rejected / abandoned payload: { step, step_name, product_url } (+ resume_url on abandonment).
 // On abandonment, step is the PENDING step (same as paso_actual_invex).
 //
 // Never sent: CURP, RFC, signature, address. The OTP travels only in invex_otp_requested
@@ -52,6 +55,8 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
   let person = null;            // { name, firstName, email, phoneE164, phoneDigits, countryCode }
   let identified = false;
   let lastStep = 0;
+  let rejected = false;         // terminal: the credit check of step 3 came back rejected (simulated)
+  let rejecting = false;        // reject() in flight: no abandonment meanwhile
 
   const resumeUrl = (pendingStep) => buildResumeUrl(pageUrl, encodeResumeToken({
     sessionId, pendingStep: Math.min(Math.max(pendingStep, 1), 4), firstName: person?.firstName, productCode: config.productCode,
@@ -113,6 +118,11 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     }
   }
 
+  /** A rejected application is closed: nothing else may be reported for it. */
+  function assertOpen(op) {
+    if (rejected) throw new FlowError(op, Object.assign(new Error('Application rejected'), { code: 'REJECTED' }));
+  }
+
   /** Re-link in a new page of the same session (resume in the same browser). */
   async function ensureIdentity() {
     if (identified) return;
@@ -125,6 +135,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     get identified() { return identified; },
     get lastStep() { return lastStep; },
     get person() { return person; },
+    get rejected() { return rejected; },
     resumeUrl,
     eventData,
 
@@ -189,6 +200,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
     /** Steps 2 and 3 (CDP only). */
     async completeStep(step) {
       if (![2, 3].includes(step)) throw new Error('completeStep is for steps 2 and 3');
+      assertOpen(`completeStep ${step}`);
       await ensureIdentity();
       await writeState({ paso_actual_invex: String(step + 1), estatus_solicitud_invex: step === 3 ? STATUS.accepted : STATUS.inProgress });
       lastStep = step;
@@ -197,6 +209,7 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
 
     /** Step 4: application completed (also used by the presenter for the iPhone case). */
     async complete({ folio = makeFolio() } = {}) {
+      assertOpen('complete');
       await ensureIdentity();
       await writeState({ paso_actual_invex: '4', estatus_solicitud_invex: STATUS.accepted, Folio: folio });
       const r = await send(config.events.completed, 4);
@@ -205,8 +218,37 @@ export function createStepFlow({ config, client, diag, identityStore, sessionId,
       return { ...r, folio };
     },
 
+    /**
+     * Step 3 rejected (presenter simulation): same pattern as complete(). Only while step 3 is pending.
+     * State first (paso 3, rechazada), then the event, then step/step_name best-effort. If a call fails
+     * the application stays open and a retry reuses the same eventId.
+     */
+    async reject() {
+      assertOpen('reject');
+      if (lastStep !== 2) {
+        throw new FlowError('reject', Object.assign(new Error('Only while step 3 is pending'), { code: 'NOT_STEP_3' }));
+      }
+      rejecting = true;
+      try {
+        await ensureIdentity();
+        await writeState({ paso_actual_invex: '3', estatus_solicitud_invex: STATUS.rejected });
+        const r = await send(config.events.rejected, 3);
+        rejected = true;
+        await writeProgress(3);
+        return r;
+      } finally {
+        rejecting = false;
+      }
+    },
+
+    /** Step an abandonment may be sent for (the watcher's eligibleStep), or null. */
+    abandonableStep() {
+      return identified && !rejected && !rejecting && lastStep >= 1 && lastStep <= 3 ? lastStep : null;
+    },
+
     /** Abandonment (auto or presenter): reports the pending step. Needs a validated OTP. */
     async abandon() {
+      assertOpen('abandon');
       if (!identified || lastStep < 1) {
         throw new FlowError('abandon', Object.assign(new Error('Complete step 1 first'), { code: 'NO_IDENTITY' }));
       }

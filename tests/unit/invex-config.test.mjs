@@ -17,11 +17,16 @@ test('push must stay enabled and the SDK version pinned to the single copy', () 
   assert.ok(p.includes('pushMode') && p.includes('sdkVersion'));
 });
 
-test('events must be three different snake_case codes', () => {
+test('events must be four different snake_case codes', () => {
   const c = structuredClone(base);
   c.events.abandoned = c.events.completed;
   let p = validateInvexConfig(c).join(' | ');
-  assert.ok(p.includes('three different'));
+  assert.ok(p.includes('four different'));
+  c.events.abandoned = base.events.abandoned;
+  c.events.rejected = c.events.completed;
+  assert.ok(validateInvexConfig(c).join(' | ').includes('four different'));
+  delete c.events.rejected;
+  assert.ok(validateInvexConfig(c).join(' | ').includes('events.rejected'));
   c.events.abandoned = 'Invex Abandoned';
   p = validateInvexConfig(c).join(' | ');
   assert.ok(p.includes('events.abandoned'));

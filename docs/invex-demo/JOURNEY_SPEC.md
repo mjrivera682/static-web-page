@@ -23,7 +23,8 @@ Variables del **perfil**: `nombre_invex`, `email_invex`, `celular_invex`, `produ
 
 - **Entrada:** evento `invex_application_abandoned`. Filtro opcional: `Origen = demo_invex_solicitud_tdc` (perfil).
 - **Reentrada:** permitida (en la demo se repite); para ensayos, sin límite o 1 cada 5 minutos.
-- **Salida:** si llega `invex_application_completed`.
+- **Salida (dos condiciones):** si llega `invex_application_completed` **o** `invex_application_rejected` (solicitud
+  rechazada en la validación crediticia: ya no tiene sentido invitarla a continuar).
 - Variables del evento: `step`, `step_name` (paso donde se quedó), `product_url` (página de la tarjeta elegida) y,
   si está en el esquema, `resume_url` (vuelve al paso pendiente de la demo).
 
@@ -72,3 +73,16 @@ a `resume_url`.
 - Variables: `nombre_invex`, `producto_de_interes`, `Folio` (perfil; en pantalla `INVX-DEMO-{Folio}`) y
   `product_url` (evento).
 - Este mismo evento es la salida del journey 2.
+
+## 4. Cliente rechazado (opcional · configuración propuesta)
+
+> Propuesta para la demo; no está configurado en la consola. Sin este journey, el evento igual cumple su función
+> principal: sacar al cliente del journey 2.
+
+- **Entrada:** evento `invex_application_rejected` (solo se envía cuando el presentador simula el rechazo del paso 3).
+- **Flujo:** un solo mensaje, por email o WhatsApp, unos minutos después. Sin push ni voz.
+- **Mensaje (neutro, sin motivos):** «Hola {nombre_invex}, gracias por tu interés en la {producto_de_interes}. Por
+  ahora no podemos aprobarla. Un asesor puede orientarte sobre otras opciones.» Botón opcional **Conoce otras
+  tarjetas** → `https://www.invex.com` o `{product_url}`.
+- **Nunca** en el mensaje: motivos, puntuaciones ni datos de buró (la demo no los tiene ni los envía).
+- Variables: `nombre_invex`, `producto_de_interes` (perfil) y `product_url` (evento).

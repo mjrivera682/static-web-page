@@ -16,7 +16,7 @@ function el(doc, tag, attrs = {}, text) {
 
 /**
  * @param {Document} doc
- * @param {object} h  handlers: onAbandon, onComplete, onPersona(persona), onReset, onCopy
+ * @param {object} h  handlers: onAbandon, onComplete, onToggleReject, onPersona(persona), onReset, onCopy
  */
 export function createPresenterPanel(doc, h) {
   const box = el(doc, 'aside', { class: 'invx-presenter', 'aria-label': 'Panel del presentador', hidden: true });
@@ -68,9 +68,12 @@ export function createPresenterPanel(doc, h) {
   const actions = el(doc, 'div', { class: 'invx-presenter-actions' });
   const abandon = el(doc, 'button', { type: 'button', class: 'invx-btn-primary', disabled: true }, 'Simular abandono ahora');
   const complete = el(doc, 'button', { type: 'button', class: 'invx-btn-secondary', disabled: true }, 'Marcar como completada');
+  // Toggle: armed, the next step-3 submission comes back rejected (invex_application_rejected).
+  const reject = el(doc, 'button', { type: 'button', class: 'invx-btn-secondary invx-presenter-toggle', 'aria-pressed': 'false', disabled: true }, 'Simular rechazo crediticio');
+  const rejectNote = el(doc, 'p', { class: 'invx-presenter-note invx-presenter-reject-note' });
   const copy = el(doc, 'button', { type: 'button', class: 'invx-btn-secondary', disabled: true }, 'Copiar resume_url');
   const reset = el(doc, 'button', { type: 'button', class: 'invx-btn-secondary' }, 'Reset sesión');
-  actions.append(abandon, complete, copy, reset);
+  actions.append(abandon, reject, complete, copy, reset);
 
   const status = el(doc, 'p', { class: 'invx-presenter-status', role: 'status', 'aria-live': 'polite' });
   const auto = el(doc, 'p', { class: 'invx-presenter-auto' }, 'Abandono automático: inactivo');
@@ -78,7 +81,7 @@ export function createPresenterPanel(doc, h) {
   const logSummary = el(doc, 'summary', {}, 'Registro de llamadas (0)');
   const log = el(doc, 'ol', { class: 'invx-presenter-log' });
   logBox.append(logSummary, log);
-  box.append(head, mode, otp, personaRow, mine, actions, auto, status, logBox);
+  box.append(head, mode, otp, personaRow, mine, actions, rejectNote, auto, status, logBox);
   doc.body.append(box, pill);
   let logCount = 0;
 
@@ -104,10 +107,11 @@ export function createPresenterPanel(doc, h) {
   }
 
   const busy = (fn) => async () => {
-    for (const b of [abandon, complete, copy, reset, fill]) b.dataset.wasDisabled = b.disabled ? '1' : '';
-    [abandon, complete, copy, reset, fill].forEach((b) => { b.disabled = true; });
+    const all = [abandon, reject, complete, copy, reset, fill];
+    for (const b of all) b.dataset.wasDisabled = b.disabled ? '1' : '';
+    all.forEach((b) => { b.disabled = true; });
     try { await fn(); } finally {
-      [abandon, complete, copy, reset, fill].forEach((b) => { b.disabled = b.dataset.wasDisabled === '1'; });
+      all.forEach((b) => { b.disabled = b.dataset.wasDisabled === '1'; });
     }
   };
   minimize.addEventListener('click', () => setMinimized(true));
@@ -128,6 +132,7 @@ export function createPresenterPanel(doc, h) {
   });
   abandon.addEventListener('click', busy(() => h.onAbandon?.()));
   complete.addEventListener('click', busy(() => h.onComplete?.()));
+  reject.addEventListener('click', () => h.onToggleReject?.());
   copy.addEventListener('click', () => h.onCopy?.());
   reset.addEventListener('click', busy(() => h.onReset?.()));
   doc.addEventListener('keydown', (e) => {
@@ -149,11 +154,26 @@ export function createPresenterPanel(doc, h) {
     /** Countdown / state of the automatic abandonment. */
     setAuto(text) { if (auto.textContent !== text) auto.textContent = text; },
     /** Enable controls according to the flow state. */
-    setState({ identified, lastStep, visual }) {
-      abandon.disabled = !identified || lastStep < 1 || lastStep >= 4;
-      complete.disabled = !identified || lastStep >= 4;
-      copy.disabled = lastStep < 1;
-      if (visual) { abandon.title = complete.title = 'Modo visual: sin envíos a indigitall'; }
+    setState({ identified, lastStep, visual, rejected = false, rejectArmed = false }) {
+      abandon.disabled = rejected || !identified || lastStep < 1 || lastStep >= 4;
+      complete.disabled = rejected || !identified || lastStep >= 4;
+      copy.disabled = rejected || lastStep < 1; // a rejected application is not resumed
+      abandon.title = complete.title = visual ? 'Modo visual: sin envíos a indigitall' : '';
+      // Rejection: only while step 3 (Validación crediticia) is pending. Visual mode: screen only, no sends.
+      const step3Pending = lastStep === 2 && (identified || visual);
+      reject.disabled = rejected || !step3Pending;
+      reject.setAttribute('aria-pressed', rejectArmed && !rejected ? 'true' : 'false');
+      reject.textContent = rejectArmed && !rejected ? 'Rechazo armado · desarmar' : 'Simular rechazo crediticio';
+      if (rejected) {
+        abandon.title = complete.title = reject.title = 'Solicitud rechazada: está cerrada';
+        rejectNote.textContent = 'Solicitud rechazada: ya no hay abandono ni finalización. «Reset sesión» abre una nueva.';
+      } else if (rejectArmed && step3Pending) {
+        reject.title = '';
+        rejectNote.textContent = 'La próxima validación saldrá rechazada.';
+      } else {
+        reject.title = step3Pending ? '' : 'Solo mientras el paso 3 (Validación crediticia) está pendiente';
+        rejectNote.textContent = step3Pending ? '' : 'Rechazo: disponible solo con el paso 3 pendiente.';
+      }
     },
     /** One diagnostics entry (payloads already masked). */
     log(entry) {

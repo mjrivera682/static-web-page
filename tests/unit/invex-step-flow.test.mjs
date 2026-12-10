@@ -8,6 +8,7 @@ import { createIdentityStore, FlowError } from '../../shared/js/lead-flow.js';
 import { createStepFlow } from '../../demos/invex-solicitud-tdc/js/step-flow.js';
 import { decodeResumeToken } from '../../demos/invex-solicitud-tdc/js/resume-token.js';
 import { selectProduct } from '../../demos/invex-solicitud-tdc/js/invex-config.js';
+import { createAbandonWatcher } from '../../demos/invex-solicitud-tdc/js/abandon-watcher.js';
 
 const config = JSON.parse(readFileSync(new URL('../../demos/invex-solicitud-tdc/invex.config.json', import.meta.url), 'utf8'));
 selectProduct(config, 'TDC_HILTON_HONORS');
@@ -236,4 +237,98 @@ test('step/step_name rejected by the console → profile, OTP and events still g
   await flow.complete();
   assert.deepEqual(events(sim).map((c) => c.args[0]), ['invex_otp_requested', 'invex_application_completed']);
   assert.equal(flow.lastStep, 4);
+});
+
+// --- Simulated credit rejection (step 3) ------------------------------------------------------
+async function toStep3(flow) {
+  await step1(flow);
+  await flow.completeStep(2); // lastStep 2: step 3 (Validación crediticia) pending
+}
+
+test('reject(): state first (paso 3, rechazada), then invex_application_rejected with the exact payload, then step/step_name', async () => {
+  const { sim, flow } = await setup();
+  await toStep3(flow);
+  const before = sim.calls.length;
+  const r = await flow.reject();
+  const tail = sim.calls.slice(before);
+  assert.deepEqual(tail.map((c) => c.method), [
+    'assignOrUpdateValueToCustomerFields', 'sendCustomerCustomEvent', 'assignOrUpdateValueToCustomerFields',
+  ]);
+  assert.deepEqual(tail[0].args[0], { paso_actual_invex: '3', estatus_solicitud_invex: 'rechazada' });
+  assert.equal(tail[1].args[0], 'invex_application_rejected');
+  assert.deepEqual(tail[1].args[1], { step: 3, step_name: 'Validación crediticia', product_url: HILTON_URL });
+  assert.deepEqual(tail[2].args[0], { step: 3, step_name: 'Validación crediticia' });
+  assert.equal(r.eventCode, 'invex_application_rejected');
+  assert.equal(flow.rejected, true);
+  assert.equal(flow.lastStep, 2, 'step 3 was not completed');
+});
+
+test('after rejection the application is closed: abandon() → REJECTED, watcher never fires, no completion', async () => {
+  const { sim, flow } = await setup();
+  await toStep3(flow);
+  await flow.reject();
+  await assert.rejects(flow.abandon(), (e) => e instanceof FlowError && e.code === 'REJECTED');
+  await assert.rejects(flow.complete(), (e) => e.code === 'REJECTED');
+  await assert.rejects(flow.completeStep(3), (e) => e.code === 'REJECTED');
+  await assert.rejects(flow.reject(), (e) => e.code === 'REJECTED');
+  assert.equal(flow.abandonableStep(), null);
+
+  let t = 0;
+  const watcher = createAbandonWatcher({
+    inactivityMs: 90_000, onPageExit: true, now: () => t,
+    eligibleStep: () => flow.abandonableStep(), onAbandon: () => flow.abandon(),
+  });
+  t = 10 * 60_000;
+  assert.equal(await watcher.tick(), false, 'no abandonment by inactivity');
+  assert.equal(await watcher.pageExit(), false, 'no abandonment on pagehide');
+  assert.equal(watcher.remainingMs(), null);
+  assert.deepEqual(events(sim).map((c) => c.args[0]), ['invex_otp_requested', 'invex_application_rejected']);
+});
+
+test('not armed: step 3 still writes aceptada and the happy path 1→4 is unchanged', async () => {
+  const { sim, flow } = await setup();
+  await toStep3(flow);
+  assert.equal(flow.abandonableStep(), 2);
+  await flow.completeStep(3);
+  const states = sim.calls.filter((c) => c.method === 'assignOrUpdateValueToCustomerFields').map((c) => c.args[0]);
+  assert.deepEqual(states.at(-2), { paso_actual_invex: '4', estatus_solicitud_invex: 'aceptada' });
+  await flow.complete({ folio: 222222 });
+  assert.deepEqual(events(sim).map((c) => c.args[0]), ['invex_otp_requested', 'invex_application_completed']);
+  assert.equal(flow.rejected, false);
+});
+
+test('rejection payload and writes carry nothing forbidden (reasons, scores, bureau, CURP, RFC, signature)', async () => {
+  const { sim, flow } = await setup();
+  await toStep3(flow);
+  const before = sim.calls.length;
+  const r = await flow.reject();
+  assert.deepEqual(Object.keys(r.data), ['step', 'step_name', 'product_url']);
+  const sent = sim.calls.slice(before).map((c) => c.args);
+  const text = JSON.stringify(sent);
+  for (const s of SENSITIVE) assert.ok(!text.includes(s), `leaked ${s}`);
+  const keys = sent.flatMap((a) => a.filter((x) => x && typeof x === 'object').flatMap((x) => Object.keys(x)));
+  for (const k of keys) assert.ok(!/motivo|reason|score|puntua|buro|bureau|curp|rfc|firma|signature|otp/i.test(k), `forbidden key ${k}`);
+  assert.ok(!/resume_url|[?&]r=/.test(text), 'no resume link on rejection');
+});
+
+test('reject() only while step 3 is pending', async () => {
+  const { sim, flow } = await setup();
+  await step1(flow); // lastStep 1: step 2 pending
+  await assert.rejects(flow.reject(), (e) => e.code === 'NOT_STEP_3');
+  assert.ok(!events(sim).some((c) => c.args[0] === 'invex_application_rejected'));
+  assert.equal(flow.rejected, false);
+});
+
+test('rejection event fails → application stays open; a retry reuses the same eventId', async () => {
+  const { sim, flow } = await setup({ simOpts: { fail: { sendCustomerCustomEvent: { errorMessage: 'x' } } } });
+  await flow.identifyContact(PERSON);
+  await flow.completeStep1();
+  await flow.completeStep(2);
+  await assert.rejects(flow.reject(), (e) => e.step === 'event invex_application_rejected');
+  assert.equal(flow.rejected, false);
+  assert.equal(flow.abandonableStep(), 2, 'still open: abandonment possible again');
+  await assert.rejects(flow.reject());
+  const ids = events(sim).filter((c) => c.args[0] === 'invex_application_rejected').map((c) => c.args[2]);
+  assert.equal(ids.length, 2);
+  assert.equal(ids[0], ids[1]);
 });

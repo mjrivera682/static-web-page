@@ -95,7 +95,8 @@
   "events": {
     "otp": "invex_otp_requested",
     "abandoned": "invex_application_abandoned",
-    "completed": "invex_application_completed"
+    "completed": "invex_application_completed",
+    "rejected": "invex_application_rejected"
   },
   "abandon": {
     "inactivitySeconds": 90,
