@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo 360 INVEX: eventos</title>
+<meta name="claude:search" content="Una lámina que explica la demo de solicitud de tarjeta de crédito: los cuatro pasos del formulario, qué se guarda en el CDP en cada uno y en qué momento se disparan los tres eventos (OTP, abandono y finalización) que activan los journeys. Usa el stepper rojo de la demo como eje y termina con un ejemplo real de la línea de tiempo del CDP.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap">
+<style>
+/* VOICE: presales, claro y directo; se presenta en pantalla grande.
+   IDEA: el stepper de la propia demo como eje del tiempo; lo que pasa en cada paso cuelga de él.
+   PICTURE: la tabla-mapa de 5 columnas (4 pasos + enviada) con la franja de abandono cruzando 2-4.
+   COLOUR and TYPE: rojo INVEX dominante, ciruela de apoyo, verde solo para "completada"; Roboto como la demo.
+   LAYOUT: banda roja con título, mapa ancho, franja inferior con el ejemplo real del CDP; apila en móvil. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#16121a);--panel:light-dark(#f1f0f2,#221c26);--ink:light-dark(#2b2d31,#eeeaf0);
+  --soft:light-dark(#5b5f66,#b9b2bf);--line:light-dark(#d0d3d8,#3a3240);
+  --red:#b0002f;--redink:light-dark(#b0002f,#ff6b8b);--plum:light-dark(#6b1f4b,#e3a6c9);
+  --plumbg:light-dark(#f6ecf2,#2e1d29);--green:light-dark(#1f7a1f,#8fd18f);--greenbg:light-dark(#eef6e4,#1c2a1a);
+  --code:light-dark(#2b2d31,#eeeaf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.top{background:var(--red);color:#fff;padding:clamp(24px,3.4vw,48px) max(5vw,16px) clamp(22px,3vw,40px)}
+.top p{margin:0 0 6px;font-weight:500;opacity:.85}
+h1{margin:0;font-size:clamp(30px,4vw,48px);line-height:1.05;font-weight:900;text-wrap:balance;max-width:24ch}
+.lead{margin:14px 0 0;font-size:17px;max-width:70ch;opacity:.92}
+.cards{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-size:14px}
+.chip b{font-weight:700}
+.band{padding:clamp(24px,3.4vw,48px) max(5vw,16px)}
+.map{display:grid;grid-template-columns:150px repeat(5,minmax(0,1fr));column-gap:14px;row-gap:12px;max-width:1500px;margin:0 auto}
+.rl{font-size:13px;font-weight:700;color:var(--soft);align-self:center}
+.st{display:flex;align-items:center;gap:10px;position:relative;padding-bottom:6px}
+.st i{flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font:700 18px/40px Roboto,sans-serif;font-style:normal;text-align:center}
+.st.done i{background:var(--green)}
+.st b{font-size:17px;line-height:1.15}
+.st::after{content:"";position:absolute;left:44px;right:-14px;top:20px;height:3px;background:var(--line);z-index:-1}
+.st.last::after{display:none}
+.act,.cdp{background:var(--panel);border-radius:10px;padding:12px 14px;font-size:15px}
+.cdp code{display:block;font:500 14px/1.45 "Roboto Mono",ui-monospace,Consolas,monospace;color:var(--code)}
+.cdp small{display:block;color:var(--soft);font-size:13px;margin-top:4px}
+.ev{border:2px solid var(--redink);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.ev h3{margin:0 0 4px;font:700 15px/1.25 "Roboto Mono",ui-monospace,Consolas,monospace;color:var(--redink);overflow-wrap:anywhere}
+.ev p{margin:0;font-size:14px;color:var(--soft)}
+.ev ul{margin:6px 0 0;padding:0;list-style:none;font:14px/1.5 "Roboto Mono",ui-monospace,Consolas,monospace}
+.ev.ab{border-color:var(--plum);background:var(--plumbg)}.ev.ab h3{color:var(--plum)}
+.ev.ok{border-color:var(--green);background:var(--greenbg)}.ev.ok h3{color:var(--green)}
+.when{display:inline-block;font:700 13px/1 Roboto,sans-serif;color:#fff;background:var(--red);border-radius:4px;padding:4px 7px;margin-bottom:6px}
+.ab .when{background:var(--plum);color:var(--bg)}.ok .when{background:var(--green);color:var(--bg)}
+.jr{font-size:15px;font-weight:500;padding:0 2px}
+.jr span{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.none{color:var(--soft);font-size:14px;align-self:center;text-align:center}
+.foot{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);max-width:1500px;margin:0 auto}
+h2{margin:0 0 12px;font-size:22px;line-height:1.15}
+.tl{list-style:none;margin:0;padding:0;border-left:3px solid var(--line)}
+.tl li{position:relative;padding:4px 0 12px 18px;font-size:15px}
+.tl li::before{content:"";position:absolute;left:-8px;top:10px;width:13px;height:13px;border-radius:50%;background:var(--red)}
+.tl li.a::before{background:var(--plum)}.tl li.c::before{background:var(--green)}
+.tl time{font-weight:700;font-variant-numeric:tabular-nums;margin-right:8px;white-space:nowrap}
+.tl code{font:500 14px "Roboto Mono",ui-monospace,Consolas,monospace}
+.rules{background:var(--panel);border-radius:12px;padding:18px 20px}
+.rules ul{margin:0;padding-left:20px}.rules li{margin:0 0 8px;font-size:15px}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+@media (max-width:980px){
+  .map{grid-template-columns:minmax(0,1fr);row-gap:8px}
+  .map>*{grid-column:auto!important;grid-row:auto!important}
+  .rl,.none{display:none}
+  .st{margin-top:18px}.st::after{display:none}
+  .foot{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <p>Demo 360 · INVEX × indigitall</p>
+  <h1>Tres eventos activan los journeys; el resto del avance vive en el CDP</h1>
+  <p class="lead">La clienta elige su tarjeta, avanza por 4 pasos y en cada avance se actualiza su perfil. Solo se envía un evento cuando hay que mandar el OTP, cuando abandona y cuando termina.</p>
+  <div class="cards" aria-label="Tarjetas que se pueden elegir al iniciar">
+    <span class="chip"><b>SAM’S CLUB</b> · TDC_SAMS_CLUB</span>
+    <span class="chip"><b>HILTON HONORS</b> · TDC_HILTON_HONORS</span>
+    <span class="chip"><b>VOYAGE</b> · TDC_VOYAGE</span>
+  </div>
+</header>
+
+<main class="band">
+  <div class="map">
+    <!-- row labels -->
+    <div class="rl" style="grid-column:1;grid-row:1">Paso</div>
+    <div class="rl" style="grid-column:1;grid-row:2">Qué hace la clienta</div>
+    <div class="rl" style="grid-column:1;grid-row:3">Se guarda en el CDP</div>
+    <div class="rl" style="grid-column:1;grid-row:4">Evento</div>
+    <div class="rl" style="grid-column:1;grid-row:5">Journey</div>
+
+    <!-- 1 -->
+    <div class="st" style="grid-column:2;grid-row:1"><i>1</i><b>Información personal</b></div>
+    <div class="act" style="grid-column:2;grid-row:2">Elige tarjeta, escribe nombre, email y celular y pulsa <b>Siguiente</b>. Luego valida el código.</div>
+    <div class="cdp" style="grid-column:2;grid-row:3"><code>step: 1</code><code>step_name: Información personal</code><small>Más perfil: nombre, email, celular, producto_de_interes (nombre) y producto_interes_invex (código)</small></div>
+    <div class="ev" style="grid-column:2;grid-row:4"><span class="when">Al pulsar Siguiente y en cada reenvío</span><h3>invex_otp_requested</h3><ul><li>application_id</li><li>otp_code</li></ul></div>
+    <div class="jr" style="grid-column:2;grid-row:5">OTP por email<span>En producción lo resuelve una API</span></div>
+
+    <!-- 2 -->
+    <div class="st" style="grid-column:3;grid-row:1"><i>2</i><b>Domicilio</b></div>
+    <div class="act" style="grid-column:3;grid-row:2">Con el OTP validado, captura su domicilio.</div>
+    <div class="cdp" style="grid-column:3;grid-row:3"><code>step: 2</code><code>step_name: Domicilio</code><small>Sin evento</small></div>
+
+    <!-- 3 -->
+    <div class="st" style="grid-column:4;grid-row:1"><i>3</i><b>Validación crediticia</b></div>
+    <div class="act" style="grid-column:4;grid-row:2">Firma para consultar buró y recibe la aprobación.</div>
+    <div class="cdp" style="grid-column:4;grid-row:3"><code>step: 3</code><code>step_name: Validación crediticia</code><small>Sin evento</small></div>
+
+    <!-- 4 -->
+    <div class="st" style="grid-column:5;grid-row:1"><i>4</i><b>Confirmación</b></div>
+    <div class="act" style="grid-column:5;grid-row:2">Revisa el resumen de su solicitud.</div>
+    <div class="cdp" style="grid-column:5;grid-row:3"><code>step: 4</code><code>step_name: Confirmación</code><small>Sin evento</small></div>
+
+    <!-- abandonment spans 2-4 -->
+    <div class="ev ab" style="grid-column:3 / span 3;grid-row:4"><span class="when">90 s sin actividad o sale de la página, en los pasos 2 a 4</span><h3>invex_application_abandoned</h3><ul><li>step · step_name (el paso pendiente)</li><li>product_url (la tarjeta en sitios.invex.com)</li><li>resume_url (vuelve a ese paso de la demo)</li></ul></div>
+    <div class="jr" style="grid-column:3 / span 3;grid-row:5">Recuperación: email, WhatsApp, voz y push<span>Sale del journey si llega invex_application_completed</span></div>
+
+    <!-- 5: sent -->
+    <div class="st done last" style="grid-column:6;grid-row:1"><i aria-hidden="true">✓</i><b>Solicitud enviada</b></div>
+    <div class="act" style="grid-column:6;grid-row:2">Pulsa <b>Confirmar</b> y recibe su folio.</div>
+    <div class="cdp" style="grid-column:6;grid-row:3"><code>estatus: aceptada</code><code>Folio</code><small>step sigue en 4</small></div>
+    <div class="ev ok" style="grid-column:6;grid-row:4"><span class="when">Al confirmar</span><h3>invex_application_completed</h3><ul><li>step: 4</li><li>step_name</li><li>product_url</li></ul></div>
+    <div class="jr" style="grid-column:6;grid-row:5">Finalización<span>Bienvenida y siguientes pasos</span></div>
+  </div>
+</main>
+
+<section class="band" style="padding-top:0">
+  <div class="foot">
+    <div>
+      <h2>Así se ve en el CDP de una prueba</h2>
+      <ol class="tl">
+        <li><time>10:38</time><code>invex_otp_requested</code> · llega el código por email</li>
+        <li class="a"><time>10:42</time><code>invex_application_abandoned</code> · step 2, Domicilio</li>
+        <li class="a"><time>10:47</time><code>invex_application_abandoned</code> · step 3, Validación crediticia</li>
+        <li class="a"><time>10:49</time><code>invex_application_abandoned</code> · step 4, Confirmación</li>
+        <li class="c"><time>10:49</time><code>invex_application_completed</code> · step 4, Confirmación</li>
+      </ol>
+      <p class="note">Cada abandono trae su resume_url al paso pendiente y la product_url de la tarjeta elegida (Hilton Honors en esta prueba).</p>
+    </div>
+    <aside class="rules">
+      <h2>Lo que nunca sale de la página</h2>
+      <ul>
+        <li>CURP, RFC, domicilio y firma: ni en eventos, ni en el CDP, ni en la URL.</li>
+        <li>El OTP viaja solo en <b>invex_otp_requested</b>.</li>
+        <li>La resume_url lleva un token sin datos personales: sesión, paso, nombre de pila y código de tarjeta.</li>
+        <li>Los campos del CDP son los que ya existen en el ambiente compartido; no se crearon nuevos.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+</body>
+</html>
