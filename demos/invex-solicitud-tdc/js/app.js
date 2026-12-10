@@ -610,6 +610,9 @@ async function main() {
   const pad = createSignaturePad($('#signature'), { onChange: (has) => { $('#signature-hint').hidden = has; } });
   $('#btn-clear-signature').addEventListener('click', () => pad.clear());
   window.addEventListener('resize', () => { if (!$('#screen-step3').hidden) pad.fit(); });
+  let s3Choice = 'approve'; // last clicked result button (Enter = Aprobar)
+  $('#btn-s3-approve').addEventListener('click', () => { s3Choice = 'approve'; });
+  $('#btn-s3-reject').addEventListener('click', () => { s3Choice = 'reject'; });
   f3.addEventListener('submit', async (e) => {
     e.preventDefault();
     const sig = !pad.isEmpty();
@@ -619,9 +622,11 @@ async function main() {
     if (!sig || !checks) return;
     // Simulated credit check: the person chooses the result on screen. Enter = Aprobar (default button).
     const choice = [$('#btn-s3-approve'), $('#btn-s3-reject')];
+    const wantsReject = (e.submitter?.value ?? s3Choice) === 'reject'; // s3Choice: browsers without e.submitter
+    s3Choice = 'approve';
     choice.forEach((b) => { b.disabled = true; });
     try {
-      if (e.submitter?.value === 'reject' && flow.lastStep === 2 && !flow.rejected) {
+      if (wantsReject && flow.lastStep === 2 && !flow.rejected) {
         await reportAndGo(3, () => flow.reject(), showRejection, null, { lastStep: 2 });
       } else {
         await reportAndGo(3, () => flow.completeStep(3), showPreapproval, null);
