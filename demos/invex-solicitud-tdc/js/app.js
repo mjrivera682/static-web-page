@@ -40,9 +40,7 @@ const ERR = {
   invalid_phone_country: 'El número no es válido para el país seleccionado.',
   country_mismatch: 'Ese número es de otro país: cambia el país o escribe el número nacional.',
   unsupported_country: 'Indicativo no disponible.',
-  invalid_curp: 'Revisa tu CURP (18 caracteres).',
-  invalid_check_digit: 'La CURP no es válida (dígito verificador).',
-  invalid_date: 'La fecha de la CURP no es válida.',
+  invalid_curp: 'Revisa el formato de tu CURP (18 caracteres).',
   invalid_cp: 'Introduce un código postal de 5 dígitos.',
 };
 

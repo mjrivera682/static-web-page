@@ -22,14 +22,27 @@ test('CURP: century from the differentiator (digit → 19xx, letter → 20xx), l
   assert.equal(parseCurp(withCheckDigit('NARA851102HNEVZN0')).value.nacionalidad, 'EXTRANJERO');
 });
 
-test('CURP: rejects bad format, wrong check digit, impossible date, unknown state', () => {
-  const good = withCheckDigit('TOIL900415MDFRBC0');
-  const wrongDigit = good.slice(0, 17) + String((Number(good[17]) + 1) % 10);
+test('CURP: rejects only a bad format (length, letters/digits in the wrong place, unknown state, bad sex)', () => {
   assert.equal(parseCurp('').error, 'required');
   assert.equal(parseCurp('ABC').error, 'invalid_curp');
-  assert.equal(parseCurp(wrongDigit).error, 'invalid_check_digit');
-  assert.equal(parseCurp(withCheckDigit('TOIL900231MDFRBC0')).error, 'invalid_date');
-  assert.equal(parseCurp(withCheckDigit('TOIL900415MZZRBC0')).error, 'invalid_curp');
+  assert.equal(parseCurp(withCheckDigit('TOIL900415MZZRBC0')).error, 'invalid_curp'); // state ZZ
+  assert.equal(parseCurp('TOIL900415QDFRBC05').error, 'invalid_curp');                // sex Q
+  assert.equal(parseCurp('TOIL901315MDFRBC05').error, 'invalid_curp');                // month 13
+  assert.equal(parseCurp('TOIL900415MDFRBC0X').error, 'invalid_curp');                // last char not a digit
+  assert.equal(parseCurp('TOIL900415MDFRBC051').error, 'invalid_curp');               // 19 characters
+});
+
+test('CURP: any well-formed CURP is accepted and fills the fields (check digit and calendar not verified)', () => {
+  const good = withCheckDigit('TOIL900415MDFRBC0');
+  const otherDigit = good.slice(0, 17) + String((Number(good[17]) + 1) % 10);
+  const r = parseCurp(otherDigit);
+  assert.equal(r.ok, true);
+  assert.equal(r.value.rfc, 'TOIL900415');
+  assert.equal(r.value.lugarNacimiento, 'CIUDAD DE MÉXICO');
+  const feb31 = parseCurp('PEGJ850231HJCRRN07');
+  assert.equal(feb31.ok, true);
+  assert.equal(feb31.value.fechaNacimiento, '1985-02-31');
+  assert.equal(feb31.value.sexo, 'HOMBRE');
 });
 
 test('check digit is a single digit and personas are valid and fictitious', () => {

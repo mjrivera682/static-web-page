@@ -1,5 +1,8 @@
 // Local CURP parsing (no RENAPO). Derives what the real form autocompletes:
 // RFC without homoclave, sex, nationality and place of birth. Data stays in the browser.
+// Demo rule: ANY CURP with the official format is accepted (18 characters: letters, date, sex, state,
+// consonants, differentiator, digit). The check digit and the calendar date are NOT verified, so a
+// presenter can type any well-formed CURP and the dependent fields still fill in.
 
 export const STATES = Object.freeze({
   AS: 'AGUASCALIENTES', BC: 'BAJA CALIFORNIA', BS: 'BAJA CALIFORNIA SUR', CC: 'CAMPECHE',
@@ -26,18 +29,15 @@ export function curpCheckDigit(first17) {
 
 /**
  * @returns {{ok: true, value: {curp, rfc, sexo, nacionalidad, lugarNacimiento, fechaNacimiento}}
- *          | {ok: false, error: 'required'|'invalid_curp'|'invalid_check_digit'|'invalid_date'}}
+ *          | {ok: false, error: 'required'|'invalid_curp'}}
  */
 export function parseCurp(raw) {
   const curp = String(raw ?? '').trim().toUpperCase();
   if (!curp) return { ok: false, error: 'required' };
   const m = CURP_RE.exec(curp);
   if (!m) return { ok: false, error: 'invalid_curp' };
-  const [, yy, mm, dd, sex, state, diff, check] = m;
-  if (curpCheckDigit(curp.slice(0, 17)) !== check) return { ok: false, error: 'invalid_check_digit' };
+  const [, yy, mm, dd, sex, state, diff] = m;
   const year = (/\d/.test(diff) ? 1900 : 2000) + Number(yy);
-  const date = new Date(Date.UTC(year, Number(mm) - 1, Number(dd)));
-  if (date.getUTCMonth() !== Number(mm) - 1) return { ok: false, error: 'invalid_date' };
   return {
     ok: true,
     value: {
@@ -46,7 +46,7 @@ export function parseCurp(raw) {
       sexo: sex === 'H' ? 'HOMBRE' : sex === 'M' ? 'MUJER' : 'NO BINARIO',
       nacionalidad: state === 'NE' ? 'EXTRANJERO' : 'MEXICANO',
       lugarNacimiento: STATES[state],
-      fechaNacimiento: date.toISOString().slice(0, 10),
+      fechaNacimiento: `${year}-${mm}-${dd}`, // as written in the CURP (not calendar-checked)
     },
   };
 }
