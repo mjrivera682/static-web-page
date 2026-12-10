@@ -173,7 +173,11 @@
           <label class="invx-check"><input type="checkbox" name="privacy3"> *Estoy de acuerdo con el <a href="#" class="invx-link" data-noop>Aviso de Privacidad</a>.</label>
           <label class="invx-check"><input type="checkbox" name="buro"> *Autorizo a INVEX Banco a consultar mis antecedentes crediticios.</label>
           <p class="invx-error" id="s3-checks-error"></p>
-          <div class="invx-actions"><button type="submit" class="invx-btn-primary">Siguiente</button></div>
+          <p class="invx-help invx-sim-note">Demostración: elige el resultado de la validación crediticia.</p>
+          <div class="invx-actions invx-actions-choice">
+            <button type="submit" class="invx-btn-primary" id="btn-s3-approve" value="approve">Aprobar</button>
+            <button type="submit" class="invx-btn-secondary" id="btn-s3-reject" value="reject">Rechazar</button>
+          </div>
         </form>
         <div class="invx-result" id="s3-result" hidden>
           <div class="invx-spinner" id="s3-spinner" role="status" aria-label="Consultando"></div>

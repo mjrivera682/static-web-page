@@ -108,7 +108,6 @@ async function main() {
   panel = createPresenterPanel(document, {
     onAbandon: () => abandon(),
     onComplete: () => presenterComplete(),
-    onToggleReject: () => toggleReject(),
     onPersona: (p, mine) => fillPersona(p, mine),
     onReset: () => resetSession(),
     onCopy: () => copyResumeUrl(),
@@ -206,10 +205,9 @@ async function main() {
   flow.restore({ person: session.person, lastStep: session.lastStep });
 
   let visual = false;
-  let rejectArmed = false;   // presenter: the next step-3 submission comes back rejected
   let rejectedShown = false; // visual mode has no flow state: remember the rejection screen here
   const panelState = () => ({
-    identified: flow.identified, lastStep: flow.lastStep, visual, rejected: flow.rejected || rejectedShown, rejectArmed,
+    identified: flow.identified, lastStep: flow.lastStep, visual, rejected: flow.rejected || rejectedShown,
   });
   const saveSession = () => {
     session.lastStep = flow.lastStep;
@@ -619,16 +617,21 @@ async function main() {
     const checks = f3.privacy3.checked && f3.buro.checked;
     $('#s3-checks-error').textContent = checks ? '' : 'Acepta ambas casillas para continuar.';
     if (!sig || !checks) return;
-    // Presenter armed a rejection: closes the application instead of accepting it.
-    if (rejectArmed && flow.lastStep === 2 && !flow.rejected) {
-      await reportAndGo(3, () => flow.reject(), showRejection, e.submitter, { lastStep: 2 });
-      return;
+    // Simulated credit check: the person chooses the result on screen. Enter = Aprobar (default button).
+    const choice = [$('#btn-s3-approve'), $('#btn-s3-reject')];
+    choice.forEach((b) => { b.disabled = true; });
+    try {
+      if (e.submitter?.value === 'reject' && flow.lastStep === 2 && !flow.rejected) {
+        await reportAndGo(3, () => flow.reject(), showRejection, null, { lastStep: 2 });
+      } else {
+        await reportAndGo(3, () => flow.completeStep(3), showPreapproval, null);
+      }
+    } finally {
+      choice.forEach((b) => { b.disabled = false; });
     }
-    await reportAndGo(3, () => flow.completeStep(3), showPreapproval, e.submitter);
   });
   /** Rejected (simulated): same spinner, then a neutral message. No reasons, no folio, no way on. */
   function showRejection() {
-    rejectArmed = false;
     rejectedShown = true;
     store.clear(); // closed: nothing of this application stays in the browser
     panel.setState(panelState());
@@ -748,14 +751,6 @@ async function main() {
       ? 'Abandono automático: inactivo'
       : `Abandono automático en ${Math.ceil(left / 1000)} s sin actividad`);
   }, 1000);
-  function toggleReject() {
-    if (flow.rejected || rejectedShown || flow.lastStep !== 2) return;
-    rejectArmed = !rejectArmed;
-    panel.setState(panelState());
-    panel.setStatus(rejectArmed
-      ? 'Rechazo armado: al enviar el paso 3 la validación saldrá rechazada.'
-      : 'Rechazo desarmado: el paso 3 seguirá el camino normal.');
-  }
   async function presenterComplete() {
     if (visual) { panel.setStatus('Modo visual: no hay envíos.'); return; }
     try {

@@ -42,12 +42,11 @@ cliente rechazado):
 | # | Quién | Qué | Qué se ve |
 |---|---|---|---|
 | 1 | — | Igual que los pasos 1–7 del guion principal | Paso 3 (Validación crediticia) pendiente |
-| 2 | Presentador | Panel → **«Simular rechazo crediticio»** (solo se habilita con el paso 3 pendiente) | Botón en ciruela: «La próxima validación saldrá rechazada» |
-| 3 | Directora | Firma, acepta las casillas y pulsa «Siguiente» | Mismo spinner → «Gracias por tu solicitud», paso 3 con ✕, sin folio. Panel: `setFields → invex_application_rejected → setFields` |
-| 4 | Presentador | Explica: «la solicitud está cerrada: aunque se vaya, no recibe recuperación» | El abandono automático queda inactivo; «Simular abandono» y «Marcar como completada» deshabilitados |
-| 5 | — | (Opcional) Esperar el journey 4 | Mensaje neutro de cliente rechazado |
+| 2 | Directora | Firma, acepta las casillas y pulsa **«Rechazar»** (el paso 3 ofrece «Aprobar» y «Rechazar») | Mismo spinner → «Gracias por tu solicitud», paso 3 con ✕, sin folio. Panel: `setFields → invex_application_rejected → setFields` |
+| 3 | Presentador | Explica: «la solicitud está cerrada: aunque se vaya, no recibe recuperación» | El abandono automático queda inactivo; «Simular abandono» y «Marcar como completada» deshabilitados |
+| 4 | — | (Opcional) Esperar el journey 4 | Mensaje neutro de cliente rechazado |
 
-- Para desarmar el rechazo antes de enviar el paso 3, pulsar el botón otra vez.
+- En el guion principal se pulsa **«Aprobar»** (o Enter) en el paso 3.
 - Resultado simulado: no se consulta ningún buró y no se envían motivos.
 - Al terminar, «Reset sesión» abre una solicitud nueva.
 - Límite: si ya se le envió una `resume_url` por un abandono anterior, ese enlace todavía abre la solicitud.

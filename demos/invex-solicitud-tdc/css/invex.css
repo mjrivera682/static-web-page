@@ -323,7 +323,14 @@ body[data-product="voyage"] .invx-card:not(.invx-has-asset) .invx-card-bank { co
 .invx-stepper li.invx-rejected .invx-step-label { color: var(--invx-muted); }
 .invx-result-rejected { max-width: 440px; margin: 0 auto; }
 .invx-result-rejected .invx-result-text { color: var(--invx-text); font-weight: 500; line-height: 1.4; }
-.invx-presenter-toggle[aria-pressed="true"] { background: var(--invx-plum); border-color: var(--invx-plum); color: #fff; }
-.invx-presenter-reject-note:empty { display: none; }
 /* A display rule on a button (e.g. .invx-btn-wide) must not override [hidden] in the result area. */
 .invx-result [hidden] { display: none; }
+/* Step 3: simulated result chosen on screen (Aprobar / Rechazar). */
+.invx-sim-note { margin-top: 24px; text-align: right; }
+.invx-actions-choice { gap: 12px; margin-top: 10px; }
+/* Aprobar goes first in the DOM (Enter = Aprobar); Rechazar is shown on its left. */
+.invx-actions-choice #btn-s3-reject { order: -1; }
+@media (max-width: 640px) {
+  .invx-sim-note { text-align: left; }
+  .invx-actions-choice .invx-btn-secondary { width: 100%; }
+}

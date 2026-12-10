@@ -11,7 +11,7 @@ journey de recuperación y, opcionalmente, activa uno de cliente rechazado). Los
 | OTP por email | `invex_otp_requested` | Al enviar (o reenviar) el código |
 | Cliente que abandona | `invex_application_abandoned` | Inactividad, salida o botón del panel, con el OTP validado y sin terminar |
 | Cliente que finaliza | `invex_application_completed` | Al confirmar la solicitud (paso 4) |
-| Cliente rechazado (opcional) · salida del abandono | `invex_application_rejected` | Validación crediticia del paso 3 rechazada (simulada desde el panel del presentador) |
+| Cliente rechazado (opcional) · salida del abandono | `invex_application_rejected` | Botón **Rechazar** del paso 3 (resultado simulado de la validación crediticia) |
 
 ## 0. Producto (lo elige la clienta al iniciar)
 
@@ -34,10 +34,10 @@ Catálogo en `invex.config.json` → `products` (por defecto: `defaultProduct`, 
 | «Enviar nuevamente el código» | **`invex_otp_requested`** (código nuevo; máx. 4 envíos) |
 | OTP validado (paso 1 completo) | `assignOrUpdateValueToCustomerFields(paso 2)` |
 | Paso 2 | `assignOrUpdateValueToCustomerFields(paso 3)` |
-| Paso 3 (preaprobación) | `assignOrUpdateValueToCustomerFields(paso 4, aceptada)` |
+| Paso 3 **Aprobar** (preaprobación) | `assignOrUpdateValueToCustomerFields(paso 4, aceptada)` |
 | Paso 4 | `assignOrUpdateValueToCustomerFields(Folio)` → **`invex_application_completed`** |
 | **Abandono** (automático o desde el panel) | **`invex_application_abandoned`** (el perfil ya tiene `paso_actual_invex` = paso pendiente) |
-| Paso 3 **rechazado** (rechazo armado en el panel) | `assignOrUpdateValueToCustomerFields(paso 3, rechazada)` → **`invex_application_rejected`** → `assignOrUpdateValueToCustomerFields(step 3)` |
+| Paso 3 **Rechazar** | `assignOrUpdateValueToCustomerFields(paso 3, rechazada)` → **`invex_application_rejected`** → `assignOrUpdateValueToCustomerFields(step 3)` |
 
 - Si una llamada falla o no responde en `flow.operationTimeoutMs` (10 s), no se ejecuta la siguiente y la UI no avanza
   ni muestra éxito. Reintentar el mismo envío reutiliza el mismo `eventId`.
@@ -51,7 +51,8 @@ Catálogo en `invex.config.json` → `products` (por defecto: `defaultProduct`, 
   - **Panel:** «Simular abandono ahora», para lanzarlo en el momento exacto de la demo.
   - Si el cliente sigue y completa el siguiente paso, la detección se rearma para ese paso. No se envía sin OTP
     validado, después de completar la solicitud ni en modo visual.
-- **Rechazo** (estado terminal): con el rechazo armado, enviar el paso 3 **no** escribe `aceptada`. Después de
+- **Resultado del paso 3:** la pantalla ofrece **Aprobar** y **Rechazar** (simulación; Enter = Aprobar).
+- **Rechazo** (estado terminal): «Rechazar» **no** escribe `aceptada`. Después de
   `invex_application_rejected` la solicitud queda cerrada: no hay abandono (ni por inactividad ni por `pagehide`), ni
   pasos, ni «Marcar como completada»; la página limpia `sessionStorage`. «Reset sesión» abre una solicitud nueva.
   Límite de la demo: una `resume_url` enviada **antes** del rechazo sigue abriendo la solicitud (no hay backend que
@@ -84,7 +85,7 @@ Catálogo en `invex.config.json` → `products` (por defecto: `defaultProduct`, 
 - `step` / `step_name` van en su **propia** escritura, justo después de la del estado (en el paso 4, después del
   evento). Si la consola las rechaza, el error queda en el panel de debug pero no frena el perfil ni los eventos.
 - `estatus_solicitud_invex` usa los valores de su descripción en la consola (`en proceso`, `aceptada`, `rechazada`).
-  `rechazada` solo aparece cuando el presentador simula el rechazo del paso 3; si no, la demo siempre preaprueba.
+  `rechazada` solo aparece si se pulsa «Rechazar» en el paso 3.
 - Las filas sin valor en «Rechazo» no cambian: el perfil conserva lo que tenía con el paso 3 pendiente.
 - `Folio` no se borra al empezar otra solicitud con el mismo email: los journeys no deben decidir por `Folio`, sino
   por el evento `invex_application_completed`.

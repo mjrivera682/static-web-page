@@ -79,7 +79,7 @@ a `resume_url`.
 > Propuesta para la demo; no está configurado en la consola. Sin este journey, el evento igual cumple su función
 > principal: sacar al cliente del journey 2.
 
-- **Entrada:** evento `invex_application_rejected` (solo se envía cuando el presentador simula el rechazo del paso 3).
+- **Entrada:** evento `invex_application_rejected` (solo se envía al pulsar «Rechazar» en el paso 3).
 - **Flujo:** un solo mensaje, por email o WhatsApp, unos minutos después. Sin push ni voz.
 - **Mensaje (neutro, sin motivos):** «Hola {nombre_invex}, gracias por tu interés en la {producto_de_interes}. Por
   ahora no podemos aprobarla. Un asesor puede orientarte sobre otras opciones.» Botón opcional **Conoce otras
